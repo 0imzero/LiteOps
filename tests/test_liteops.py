@@ -195,6 +195,116 @@ class TestDemoServerEndToEnd(unittest.TestCase):
         self.assertEqual(st, 200)
         self.assertTrue(sample_res["ok"])
 
+        # Abuse alert acknowledge / exempt / restore lifecycle
+        st, ana0, _ = self._req("GET", "/api/v1/users/analytics", headers=auth_h)
+        self.assertEqual(st, 200)
+        bob0 = next(x for x in ana0["abuse_summary"] if x["email"] == "bob")
+        self.assertEqual(bob0["risk_level"], "high")
+        self.assertFalse(bob0["suppressed"])
+
+        # Missing CSRF must fail
+        st, _, _ = self._req("POST", "/api/v1/users/abuse-ack", {"email": "bob", "action": "ack_24h"}, headers=auth_h)
+        self.assertEqual(st, 403)
+
+        # Acknowledge 24h suppresses effective risk_level while keeping raw_risk_level
+        st, ack_res, _ = self._req(
+            "POST",
+            "/api/v1/users/abuse-ack",
+            {"email": "bob", "action": "ack_24h"},
+            headers={**auth_h, "X-CSRF-Token": csrf},
+        )
+        self.assertEqual(st, 200)
+        self.assertTrue(ack_res["ok"])
+        st, ana1, _ = self._req("GET", "/api/v1/users/analytics", headers=auth_h)
+        bob1 = next(x for x in ana1["abuse_summary"] if x["email"] == "bob")
+        self.assertEqual(bob1["risk_level"], "ok")
+        self.assertEqual(bob1["raw_risk_level"], "high")
+        self.assertTrue(bob1["suppressed"])
+        self.assertEqual(bob1["ack_mode"], "ack_24h")
+
+        # Permanent exempt
+        st, ex_res, _ = self._req(
+            "POST",
+            "/api/v1/users/abuse-ack",
+            {"email": "bob", "action": "exempt"},
+            headers={**auth_h, "X-CSRF-Token": csrf},
+        )
+        self.assertEqual(st, 200)
+        self.assertTrue(ex_res["ok"])
+        st, ana2, _ = self._req("GET", "/api/v1/users/analytics", headers=auth_h)
+        bob2 = next(x for x in ana2["abuse_summary"] if x["email"] == "bob")
+        self.assertEqual(bob2["ack_mode"], "exempt")
+        self.assertTrue(bob2["suppressed"])
+
+        # Restore detection
+        st, rst_res, _ = self._req(
+            "POST",
+            "/api/v1/users/abuse-ack",
+            {"email": "bob", "action": "restore"},
+            headers={**auth_h, "X-CSRF-Token": csrf},
+        )
+        self.assertEqual(st, 200)
+        self.assertTrue(rst_res["ok"])
+        st, ana3, _ = self._req("GET", "/api/v1/users/analytics", headers=auth_h)
+        bob3 = next(x for x in ana3["abuse_summary"] if x["email"] == "bob")
+        self.assertEqual(bob3["risk_level"], "high")
+        self.assertFalse(bob3["suppressed"])
+
+
+class TestAbuseAckPersistence(unittest.TestCase):
+    def test_sqlite_abuse_ack_and_config_exempt(self):
+        with tempfile.TemporaryDirectory() as td:
+            db = OpsDB(os.path.join(td, "ops.db"))
+            now = int(time.time())
+            db.upsert_geo({"ip": "203.0.113.10", "country": "China", "region": "Shanghai", "city": "Shanghai", "isp": "ISP-A"})
+            db.upsert_geo({"ip": "198.51.100.20", "country": "China", "region": "Guangdong", "city": "Shenzhen", "isp": "ISP-B"})
+            db.record_user_ip_snapshot([{"email": "alice", "up": 1000, "down": 2000, "active_ips": ["203.0.113.10"]}], now_ts=now - 120)
+            db.record_user_ip_snapshot(
+                [{"email": "alice", "up": 5000, "down": 12000, "active_ips": ["203.0.113.10", "198.51.100.20"]}],
+                now_ts=now - 60,
+            )
+
+            a0 = db.get_user_ip_analytics("24h", "all", known_emails=["alice"])
+            u0 = next(x for x in a0["abuse_summary"] if x["email"] == "alice")
+            self.assertEqual(u0["risk_level"], "high")
+            self.assertEqual(u0["raw_risk_level"], "high")
+            self.assertFalse(u0["suppressed"])
+
+            # 24h ack suppresses alert
+            db.set_abuse_ack("alice", "ack_24h", now + 3600)
+            a1 = db.get_user_ip_analytics("24h", "all", known_emails=["alice"])
+            u1 = next(x for x in a1["abuse_summary"] if x["email"] == "alice")
+            self.assertEqual(u1["risk_level"], "ok")
+            self.assertEqual(u1["raw_risk_level"], "high")
+            self.assertTrue(u1["suppressed"])
+            self.assertEqual(u1["ack_mode"], "ack_24h")
+
+            # Expired ack automatically clears
+            db.set_abuse_ack("alice", "ack_24h", now - 10)
+            a2 = db.get_user_ip_analytics("24h", "all", known_emails=["alice"])
+            u2 = next(x for x in a2["abuse_summary"] if x["email"] == "alice")
+            self.assertEqual(u2["risk_level"], "high")
+            self.assertFalse(u2["suppressed"])
+
+            # Static config exemption overrides without DB row
+            a3 = db.get_user_ip_analytics("24h", "all", known_emails=["alice"], exempt_emails=["alice"])
+            u3 = next(x for x in a3["abuse_summary"] if x["email"] == "alice")
+            self.assertEqual(u3["risk_level"], "ok")
+            self.assertTrue(u3["suppressed"])
+            self.assertEqual(u3["ack_mode"], "config_exempt")
+
+            # Permanent DB exempt and clear
+            db.set_abuse_ack("alice", "exempt", 0)
+            a4 = db.get_user_ip_analytics("24h", "all", known_emails=["alice"])
+            u4 = next(x for x in a4["abuse_summary"] if x["email"] == "alice")
+            self.assertEqual(u4["ack_mode"], "exempt")
+            self.assertTrue(u4["suppressed"])
+            db.clear_abuse_ack("alice")
+            a5 = db.get_user_ip_analytics("24h", "all", known_emails=["alice"])
+            u5 = next(x for x in a5["abuse_summary"] if x["email"] == "alice")
+            self.assertEqual(u5["risk_level"], "high")
+            self.assertFalse(u5["suppressed"])
+
 
 class TestCookieAdaptability(unittest.TestCase):
     def test_loopback_vs_reverse_proxy_cookies(self):

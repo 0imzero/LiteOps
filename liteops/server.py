@@ -382,12 +382,14 @@ def make_handler(app: AppContext, logger: logging.Logger):
                     if app.demo:
                         self._send_json(200, app.demo.analytics(rk, em))
                         return
-                    known = list(((app.cfg.get("xui") or {}).get("user_aliases") or {}).keys())
-                    data = app.db.get_user_ip_analytics(rk, em, known_emails=known)
+                    xui_cfg = app.cfg.get("xui") or {}
+                    known = list((xui_cfg.get("user_aliases") or {}).keys())
+                    exempt = list(xui_cfg.get("abuse_exempt_emails") or [])
+                    data = app.db.get_user_ip_analytics(rk, em, known_emails=known, exempt_emails=exempt)
                     missing = [r["ip"] for r in data.get("ip_records", []) if r["ip"] != "unknown" and not r.get("country")]
                     if missing:
                         resolve_ips_cached(app.db, missing, max_remote=6)
-                        data = app.db.get_user_ip_analytics(rk, em, known_emails=known)
+                        data = app.db.get_user_ip_analytics(rk, em, known_emails=known, exempt_emails=exempt)
                     self._send_json(200, data)
                 elif path == "/api/v1/warp/status":
                     if not self._require_module("warp"):
@@ -545,6 +547,33 @@ def make_handler(app: AppContext, logger: logging.Logger):
                         return
                     res = sample_user_ip_traffic(app.db, app.cfg)
                     self._send_json(200 if res.get("ok") else 500, res)
+                elif path == "/api/v1/users/abuse-ack":
+                    if not self._require_module("xui"):
+                        return
+                    body, err = self._read_json_body(4096)
+                    if err:
+                        self._send_json(400, {"error": err})
+                        return
+                    email = str(body.get("email", "")).strip()[:128]
+                    action = str(body.get("action", "")).strip()
+                    if not email or action not in ("ack_24h", "exempt", "restore"):
+                        self._send_json(400, {"error": "参数无效：需提供 email 与合法的 action (ack_24h / exempt / restore)"})
+                        return
+                    if app.demo:
+                        res = app.demo.set_abuse_ack(email, action)
+                        app.db.add_audit(ip, "abuse_ack", email, True, f"{action} (demo)")
+                        self._send_json(200, res)
+                        return
+                    until_ts = 0
+                    if action == "ack_24h":
+                        until_ts = int(time.time()) + 86400
+                        app.db.set_abuse_ack(email, "ack_24h", until_ts)
+                    elif action == "exempt":
+                        app.db.set_abuse_ack(email, "exempt", 0)
+                    else:
+                        app.db.clear_abuse_ack(email)
+                    app.db.add_audit(ip, "abuse_ack", email, True, action)
+                    self._send_json(200, {"ok": True, "email": email, "action": action, "until_ts": until_ts})
                 elif path == "/api/v1/ssh/ticket":
                     if not self._require_module("web_ssh"):
                         return

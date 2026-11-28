@@ -482,6 +482,34 @@
   }
 
   /* Global Alert Banner */
+  function bindAbuseAckButtons(root) {
+    if (!root) return;
+    root.querySelectorAll("[data-abuse-ack]").forEach((b) => {
+      b.onclick = async () => {
+        const email = b.getAttribute("data-abuse-email") || "";
+        const action = b.getAttribute("data-abuse-ack") || "";
+        if (!email || !action) return;
+        const labels = userLabelMap();
+        const name = labels[email] && labels[email] !== email ? `${labels[email]} (${email})` : email;
+        const msgMap = {
+          ack_24h: `已核实并忽略 ${name} 的异常告警 24 小时`,
+          exempt: `已将 ${name} 加入异常检测豁免名单`,
+          restore: `已恢复对 ${name} 的异常检测`,
+        };
+        await withBtnFeedback(b, null, msgMap[action] || "已更新", async () => {
+          const r = await api("api/v1/users/abuse-ack", {
+            method: "POST",
+            body: JSON.stringify({ email, action }),
+          });
+          if (!r.ok || !r.data.ok) throw new Error((r.data && r.data.error) || "操作失败");
+          await refreshAbuseAnalytics();
+          refreshUsers(false);
+          return r.data;
+        });
+      };
+    });
+  }
+
   function renderGlobalAlerts() {
     const items = [];
     if (state.lastLive && Array.isArray(state.lastLive.alerts)) {
@@ -506,9 +534,16 @@
       items.push({ level: "warn", message: `SSL 证书即将到期（剩余 ${c.hours_left} 小时 / ${c.days_left} 天）` });
     }
     if (state.modules.xui && state.lastAbuse && Array.isArray(state.lastAbuse.abuse_summary)) {
+      const labels = userLabelMap();
       state.lastAbuse.abuse_summary.forEach((u) => {
         if (u.risk_level === "high") {
-          items.push({ level: "critical", message: `账号异常 [${u.email}]：${(u.reasons || []).join("；")}` });
+          const tag = labels[u.email] && labels[u.email] !== u.email ? `${labels[u.email]} / ${u.email}` : u.email;
+          items.push({
+            level: "critical",
+            kind: "abuse",
+            email: u.email,
+            message: `账号异常 [${tag}]：${(u.reasons || []).join("；")}`,
+          });
         }
       });
     }
@@ -519,7 +554,19 @@
     }
     const hasCrit = items.some((x) => x.level === "critical");
     bar.className = "alert-bar" + (hasCrit ? " critical" : "");
-    bar.innerHTML = items.map((x) => `<div><strong>${x.level === "critical" ? "[严重]" : "[预警]"}</strong> ${esc(x.message)}</div>`).join("");
+    bar.innerHTML = items
+      .map((x) => {
+        const actions =
+          x.kind === "abuse" && x.email
+            ? `<div class="alert-actions">
+                <button class="btn btn-ghost btn-xs alert-action-btn" data-abuse-ack="ack_24h" data-abuse-email="${esc(x.email)}">已核实 (24h 忽略)</button>
+                <button class="btn btn-ghost btn-xs alert-action-btn" data-abuse-ack="exempt" data-abuse-email="${esc(x.email)}">豁免此账号</button>
+              </div>`
+            : "";
+        return `<div class="alert-row"><div class="alert-msg"><strong>${x.level === "critical" ? "[严重]" : "[预警]"}</strong> ${esc(x.message)}</div>${actions}</div>`;
+      })
+      .join("");
+    bindAbuseAckButtons(bar);
   }
 
   /* Sparkline SVG */
@@ -702,11 +749,13 @@
           const barCls = u.used_pct > 95 ? "err" : u.used_pct > 80 ? "warn" : "ok";
           const ab = abuseMap[u.email];
           const abTag = ab
-            ? ab.risk_level === "high"
-              ? `<span class="badge badge-err">高危 · 24h ${ab.unique_ips_24h} IP</span>`
+            ? ab.suppressed
+              ? `<span class="badge badge-accent tnum">${ab.ack_mode === "ack_24h" ? "已忽略" : "已豁免"} · 24h ${ab.unique_ips_24h} IP</span>`
+              : ab.risk_level === "high"
+              ? `<span class="badge badge-err tnum">高危 · 24h ${ab.unique_ips_24h} IP</span>`
               : ab.risk_level === "warn"
-              ? `<span class="badge badge-warn">关注 · 24h ${ab.unique_ips_24h} IP</span>`
-              : `<span class="badge badge-ok">24h ${ab.unique_ips_24h} IP</span>`
+              ? `<span class="badge badge-warn tnum">关注 · 24h ${ab.unique_ips_24h} IP</span>`
+              : `<span class="badge badge-ok tnum">24h ${ab.unique_ips_24h} IP</span>`
             : "";
           const totalTxt = u.total_bytes > 0 ? ` / ${fmtBytes(u.total_bytes)} (${u.used_pct}%)` : "";
           return `<div>
@@ -844,25 +893,58 @@
       else setNavPill("nav-badge-abuse", "正常", "ok");
 
       const labels = userLabelMap();
-      $("abuse-risk-strip").innerHTML = summary
+      const strip = $("abuse-risk-strip");
+      strip.innerHTML = summary
         .map((u) => {
-          const badge = u.risk_level === "high"
-            ? `<span class="badge badge-err">高危疑似共享</span>`
-            : u.risk_level === "warn"
-            ? `<span class="badge badge-warn">建议核查</span>`
-            : `<span class="badge badge-ok">使用正常</span>`;
-          const reasonTxt = (u.reasons || []).length
+          let badge = `<span class="badge badge-ok">使用正常</span>`;
+          if (u.suppressed) {
+            if (u.ack_mode === "ack_24h" && u.ack_until) {
+              badge = `<span class="badge badge-accent tnum">已忽略至 ${esc(fmtTime(u.ack_until).slice(5, 16))}</span>`;
+            } else if (u.ack_mode === "config_exempt") {
+              badge = `<span class="badge badge-accent">配置豁免</span>`;
+            } else {
+              badge = `<span class="badge badge-accent">已豁免检测</span>`;
+            }
+          } else if (u.risk_level === "high") {
+            badge = `<span class="badge badge-err">高危疑似共享</span>`;
+          } else if (u.risk_level === "warn") {
+            badge = `<span class="badge badge-warn">建议核查</span>`;
+          }
+
+          const baseStats = `24h 独立 IP ${u.unique_ips_24h} 个 · 跨地区 ${u.unique_regions_24h} 省/${u.unique_cities_24h} 市 · 24h 流量 ${fmtBytes(u.bytes_24h)}`;
+          const reasonTxt = u.suppressed
+            ? (u.reasons || []).length
+              ? `${baseStats}（已忽略：${u.reasons.join("；")}）`
+              : baseStats
+            : (u.reasons || []).length
             ? u.reasons.join("；")
-            : `24h 独立 IP ${u.unique_ips_24h} 个 · 跨地区 ${u.unique_regions_24h} 省/${u.unique_cities_24h} 市 · 24h 流量 ${fmtBytes(u.bytes_24h)}`;
-          return `<div class="abuse-card ${u.risk_level}">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+            : baseStats;
+
+          let actionsHtml = "";
+          if (u.suppressed) {
+            actionsHtml =
+              u.ack_mode === "config_exempt"
+                ? `<span class="muted" style="font-size:11.5px">在 config.json 中管理豁免</span>`
+                : `<button class="btn btn-ghost btn-xs" data-abuse-ack="restore" data-abuse-email="${esc(u.email)}">恢复检测</button>`;
+          } else if (u.risk_level === "high" || u.risk_level === "warn") {
+            actionsHtml = `<button class="btn btn-ghost btn-xs" data-abuse-ack="ack_24h" data-abuse-email="${esc(u.email)}">已核实 (24h 忽略)</button>
+              <button class="btn btn-ghost btn-xs" data-abuse-ack="exempt" data-abuse-email="${esc(u.email)}">豁免此账号</button>`;
+          } else {
+            actionsHtml = `<button class="btn btn-ghost btn-xs abuse-subtle-btn" data-abuse-ack="exempt" data-abuse-email="${esc(u.email)}" title="设为本人/可信账号，切热点或跨地区不再触发异常告警">豁免检测</button>`;
+          }
+
+          const cardCls = u.suppressed ? "abuse-card suppressed" : `abuse-card ${u.risk_level}`;
+          return `<div class="${cardCls}">
+            <div class="abuse-card-head">
               <strong>${esc(labels[u.email] || u.email)} <span class="muted">${esc(u.email)}</span></strong>
               ${badge}
             </div>
-            <div class="muted">${esc(reasonTxt)}</div>
+            <div class="muted tnum">${esc(reasonTxt)}</div>
+            <div class="abuse-card-actions">${actionsHtml}</div>
           </div>`;
         })
         .join("");
+      bindAbuseAckButtons(strip);
 
       const rows = d.ip_records || [];
       $("abuse-ip-table").innerHTML = `<table class="tbl">

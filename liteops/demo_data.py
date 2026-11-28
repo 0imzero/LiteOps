@@ -3,10 +3,13 @@ import hashlib
 import math
 import time
 
+from . import __version__
+
 
 class DemoProvider:
     def __init__(self):
         self.boot_ts = int(time.time()) - (14 * 86400 + 6 * 3600 + 23 * 60)
+        self.abuse_acks: dict[str, dict] = {}
         self.clash_files = {
             "alice": (
                 "mixed-port: 7890\n"
@@ -130,7 +133,7 @@ class DemoProvider:
             "/var/www/sub/alice/clash.yaml": self.clash_files["alice"],
             "/var/www/sub/bob/clash.yaml": self.clash_files["bob"],
             "/etc/cron.d/sync-sub-info": "*/5 * * * * root /usr/local/bin/sync-sub-info.sh >/dev/null 2>&1\n",
-            "/opt/liteops/VERSION": "1.3.2\n",
+            "/opt/liteops/VERSION": f"{__version__}\n",
         }
 
     def live_metrics(self) -> dict:
@@ -270,6 +273,21 @@ class DemoProvider:
             ],
         }
 
+    def set_abuse_ack(self, email: str, action: str) -> dict:
+        em = str(email or "").strip()[:128]
+        now = int(time.time())
+        if action == "restore":
+            self.abuse_acks.pop(em, None)
+            return {"ok": True, "email": em, "action": "restore", "until_ts": 0}
+        if action == "ack_24h":
+            until_ts = now + 86400
+            self.abuse_acks[em] = {"mode": "ack_24h", "until_ts": until_ts, "updated_at": now}
+            return {"ok": True, "email": em, "action": "ack_24h", "until_ts": until_ts}
+        if action == "exempt":
+            self.abuse_acks[em] = {"mode": "exempt", "until_ts": 0, "updated_at": now}
+            return {"ok": True, "email": em, "action": "exempt", "until_ts": 0}
+        raise ValueError("invalid action")
+
     def analytics(self, range_key: str = "24h", email_filter: str = "all") -> dict:
         now = int(time.time())
         step = {"1h": 300, "24h": 3600, "7d": 21600, "30d": 86400}.get(range_key, 3600)
@@ -297,6 +315,32 @@ class DemoProvider:
             tot = a + b + c
             buckets.append({"bucket_ts": ts, "up_bytes": int(tot * 0.12), "down_bytes": int(tot * 0.88), "unique_ips": len(by_em) + (1 if b else 0), "by_email": by_em})
 
+        raw_summary = [
+            {"email": "alice", "unique_ips_24h": 1, "unique_regions_24h": 1, "unique_cities_24h": 1, "bytes_24h": 5440 * 1024 ** 2, "max_concurrent_ips": 1, "raw_risk_level": "ok", "reasons": []},
+            {"email": "bob", "unique_ips_24h": 2, "unique_regions_24h": 2, "unique_cities_24h": 2, "bytes_24h": 12370 * 1024 ** 2, "max_concurrent_ips": 2, "raw_risk_level": "high", "reasons": ["跨 2 个地区且存在并发多 IP"]},
+            {"email": "charlie", "unique_ips_24h": 1, "unique_regions_24h": 1, "unique_cities_24h": 1, "bytes_24h": 1080 * 1024 ** 2, "max_concurrent_ips": 1, "raw_risk_level": "ok", "reasons": []},
+        ]
+        summary = []
+        for item in raw_summary:
+            ack = self.abuse_acks.get(item["email"])
+            ack_mode = ""
+            ack_until = 0
+            suppressed = False
+            if ack:
+                if ack["mode"] == "exempt":
+                    ack_mode = "exempt"
+                    suppressed = True
+                elif ack["mode"] == "ack_24h" and ack["until_ts"] > now:
+                    ack_mode = "ack_24h"
+                    ack_until = ack["until_ts"]
+                    suppressed = True
+            row = dict(item)
+            row["risk_level"] = "ok" if suppressed else item["raw_risk_level"]
+            row["suppressed"] = suppressed
+            row["ack_mode"] = ack_mode
+            row["ack_until"] = ack_until
+            summary.append(row)
+
         return {
             "ok": True,
             "range": range_key,
@@ -310,11 +354,7 @@ class DemoProvider:
             },
             "ip_records": recs,
             "buckets": buckets,
-            "abuse_summary": [
-                {"email": "alice", "unique_ips_24h": 1, "unique_regions_24h": 1, "unique_cities_24h": 1, "bytes_24h": 5440 * 1024 ** 2, "max_concurrent_ips": 1, "risk_level": "ok", "reasons": []},
-                {"email": "bob", "unique_ips_24h": 2, "unique_regions_24h": 2, "unique_cities_24h": 2, "bytes_24h": 12370 * 1024 ** 2, "max_concurrent_ips": 2, "risk_level": "high", "reasons": ["跨 2 个地区且存在并发多 IP"]},
-                {"email": "charlie", "unique_ips_24h": 1, "unique_regions_24h": 1, "unique_cities_24h": 1, "bytes_24h": 1080 * 1024 ** 2, "max_concurrent_ips": 1, "risk_level": "ok", "reasons": []},
-            ],
+            "abuse_summary": summary,
         }
 
     def warp_status(self) -> dict:

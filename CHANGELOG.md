@@ -5,6 +5,14 @@ All notable changes to LiteOps will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-11-29
+
+### Added
+- **Account Abuse Alert Acknowledge & Exemption (`POST /api/v1/users/abuse-ack`)**:
+  - Added persistent SQLite `abuse_acks` storage (plus optional `xui.abuse_exempt_emails` in `config.json`) so verified false positives caused by switching between mobile hotspot, campus/office Wi-Fi, or carrier NAT can be dismissed without losing IP traffic visibility.
+  - Added inline **「已核实 (24h 忽略)」** and **「豁免此账号」** quick actions directly on the global top alert banner and on each risk card under `用户流量 → IP 与异常记录`.
+  - Suppressed accounts immediately clear the global red alert banner and sidebar risk pill while keeping 24h IP/region stats visible and offering a one-click **「恢复检测」** action (also supports pre-exempting trusted accounts and live interaction in `--demo` mode).
+
 ## [1.3.2] - 2026-11-28
 
 ### Fixed

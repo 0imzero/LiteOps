@@ -44,6 +44,7 @@ DEFAULT_CONFIG = {
         "sub_info_files": {},
         "fallback_totals": {},
         "default_reset_day": 1,
+        "abuse_exempt_emails": [],
     },
     "clash_editor": {
         "backup_dir": "/var/lib/liteops/backups/clash",

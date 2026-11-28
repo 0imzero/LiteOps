@@ -84,6 +84,13 @@ class OpsDB:
                     );
                     CREATE INDEX IF NOT EXISTS idx_uie_ts ON user_ip_events(ts DESC);
                     CREATE INDEX IF NOT EXISTS idx_uie_email_ts ON user_ip_events(email, ts DESC);
+
+                    CREATE TABLE IF NOT EXISTS abuse_acks (
+                        email TEXT PRIMARY KEY,
+                        mode TEXT NOT NULL,
+                        until_ts INTEGER NOT NULL DEFAULT 0,
+                        updated_at INTEGER NOT NULL
+                    );
                     """
                 )
                 con.commit()
@@ -274,11 +281,66 @@ class OpsDB:
                 con.close()
         return inserted
 
+    def set_abuse_ack(self, email: str, mode: str, until_ts: int = 0) -> dict:
+        em = str(email or "").strip()[:128]
+        if not em:
+            raise ValueError("email is required")
+        if mode not in ("ack_24h", "exempt"):
+            raise ValueError("invalid mode")
+        now = int(time.time())
+        until = int(until_ts) if mode == "ack_24h" else 0
+        with self._lock:
+            con = self._connect()
+            try:
+                con.execute(
+                    """
+                    INSERT OR REPLACE INTO abuse_acks (email, mode, until_ts, updated_at)
+                    VALUES (?, ?, ?, ?)
+                    """,
+                    (em, mode, until, now),
+                )
+                con.commit()
+            finally:
+                con.close()
+        return {"email": em, "mode": mode, "until_ts": until, "updated_at": now}
+
+    def clear_abuse_ack(self, email: str) -> None:
+        em = str(email or "").strip()[:128]
+        if not em:
+            return
+        with self._lock:
+            con = self._connect()
+            try:
+                con.execute("DELETE FROM abuse_acks WHERE email = ?", (em,))
+                con.commit()
+            finally:
+                con.close()
+
+    def get_abuse_acks(self) -> dict[str, dict]:
+        now = int(time.time())
+        with self._lock:
+            con = self._connect()
+            try:
+                con.execute("DELETE FROM abuse_acks WHERE mode = 'ack_24h' AND until_ts <= ?", (now,))
+                rows = con.execute("SELECT email, mode, until_ts, updated_at FROM abuse_acks").fetchall()
+                con.commit()
+                return {
+                    r["email"]: {
+                        "mode": r["mode"],
+                        "until_ts": int(r["until_ts"] or 0),
+                        "updated_at": int(r["updated_at"] or 0),
+                    }
+                    for r in rows
+                }
+            finally:
+                con.close()
+
     def get_user_ip_analytics(
         self,
         range_key: str = "24h",
         email_filter: str = "all",
         known_emails: Optional[list[str]] = None,
+        exempt_emails: Optional[list[str]] = None,
     ) -> dict:
         now = int(time.time())
         cfg_map = {"1h": (1, 300), "24h": (24, 3600), "7d": (168, 6 * 3600), "30d": (720, 86400)}
@@ -433,8 +495,26 @@ class OpsDB:
             u["hourly_bytes"][hb] = u["hourly_bytes"].get(hb, 0) + tot
 
         ordered_emails = list(dict.fromkeys((known_emails or []) + state_emails + list(per_user.keys())))
+        cfg_exempt = {str(x).strip() for x in (exempt_emails or []) if str(x).strip()}
+        db_acks = self.get_abuse_acks()
         abuse_summary = []
         for em in ordered_emails:
+            ack_mode = ""
+            ack_until = 0
+            suppressed = False
+            if em in cfg_exempt:
+                ack_mode = "config_exempt"
+                suppressed = True
+            elif em in db_acks:
+                row_ack = db_acks[em]
+                if row_ack["mode"] == "exempt":
+                    ack_mode = "exempt"
+                    suppressed = True
+                elif row_ack["mode"] == "ack_24h" and row_ack["until_ts"] > now:
+                    ack_mode = "ack_24h"
+                    ack_until = row_ack["until_ts"]
+                    suppressed = True
+
             u = per_user.get(em)
             if not u:
                 abuse_summary.append(
@@ -448,7 +528,11 @@ class OpsDB:
                         "peak_hour_bytes": 0,
                         "max_concurrent_ips": 0,
                         "risk_level": "ok",
+                        "raw_risk_level": "ok",
                         "reasons": [],
+                        "suppressed": suppressed,
+                        "ack_mode": ack_mode,
+                        "ack_until": ack_until,
                     }
                 )
                 continue
@@ -489,6 +573,7 @@ class OpsDB:
                     level = "warn"
                 reasons.append(f"单小时峰值 {round(peak_h / (1024 ** 3), 2)} GB")
 
+            effective_level = "ok" if suppressed else level
             abuse_summary.append(
                 {
                     "email": em,
@@ -499,8 +584,12 @@ class OpsDB:
                     "bytes_24h": u["bytes_24h"],
                     "peak_hour_bytes": peak_h,
                     "max_concurrent_ips": u["max_concurrent_ips"],
-                    "risk_level": level,
+                    "risk_level": effective_level,
+                    "raw_risk_level": level,
                     "reasons": reasons,
+                    "suppressed": suppressed,
+                    "ack_mode": ack_mode,
+                    "ack_until": ack_until,
                 }
             )
 
