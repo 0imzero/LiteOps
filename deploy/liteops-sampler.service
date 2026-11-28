@@ -1,0 +1,13 @@
+[Unit]
+Description=LiteOps Lightweight Metrics & IP Traffic Sampler
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=liteops
+Group=liteops
+WorkingDirectory=/opt/liteops
+ExecStart=/usr/bin/python3 -B -m liteops.sampler --config /etc/liteops/config.json
+Nice=15
+MemoryMax=64M
+NoNewPrivileges=no

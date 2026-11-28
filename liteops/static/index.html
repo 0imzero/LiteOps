@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>LiteOps</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#0D1217">
+  <link rel="stylesheet" href="./app.css">
+</head>
+<body>
+  <!-- Login View -->
+  <div id="login-screen" class="login-wrap hidden">
+    <div class="login-card">
+      <div class="login-brand">
+        <span class="dot dot-ok pulse"></span>
+        <div>
+          <h1 id="login-title">LiteOps</h1>
+          <p id="login-sub" class="muted mono">Lightweight Linux VPS Console</p>
+        </div>
+      </div>
+      <div id="login-demo-hint" class="demo-hint hidden"></div>
+      <form id="login-form">
+        <label class="field-label" for="login-password">管理员密码</label>
+        <input id="login-password" type="password" class="input" autocomplete="current-password" placeholder="请输入密码" required autofocus>
+        <div id="login-error" class="form-error hidden"></div>
+        <button id="login-submit" type="submit" class="btn btn-primary btn-block">登录</button>
+      </form>
+      <p id="login-foot" class="login-foot muted mono">LiteOps</p>
+    </div>
+  </div>
+
+  <!-- Main Shell -->
+  <div id="app-shell" class="shell hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <span id="conn-dot" class="dot dot-ok pulse" title="在线"></span>
+        <span id="brand-title" class="brand-title">LiteOps</span>
+        <span id="top-host" class="badge mono">--</span>
+        <span id="top-uptime" class="muted mono hide-sm">--</span>
+        <span id="top-ip" class="muted mono hide-md">--</span>
+        <span id="top-demo-badge" class="badge badge-accent hidden">DEMO</span>
+      </div>
+      <div class="topbar-right">
+        <button id="btn-poll-pill" class="btn btn-ghost btn-sm top-action" title="点击打开偏好设置">
+          <span id="poll-dot" class="dot dot-ok"></span>
+          <span id="poll-label" class="tnum">3s</span>
+        </button>
+        <a id="link-xui" class="btn btn-ghost btn-sm top-action hide-sm hidden" href="#" target="_blank" rel="noopener noreferrer">3X-UI ↗</a>
+        <button id="btn-settings-mobile" class="btn btn-ghost btn-sm show-sm-only" title="设置" aria-label="设置">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="body-wrap">
+      <aside class="sidebar">
+        <nav class="nav-list" id="desktop-nav">
+          <div class="nav-group">概览</div>
+          <a href="#/overview" data-tab="overview" class="nav-item active">
+            <span>总览</span>
+          </a>
+
+          <div class="nav-group" id="nav-group-proxy">代理</div>
+          <a href="#/users" data-tab="users" data-module="xui" class="nav-item">
+            <span>用户流量</span>
+            <span id="nav-badge-abuse" class="nav-pill"></span>
+          </a>
+          <a href="#/warp" data-tab="warp" data-module="warp" class="nav-item">
+            <span>WARP 解锁</span>
+            <span id="nav-badge-warp" class="nav-pill"></span>
+          </a>
+
+          <div class="nav-group">运维</div>
+          <a href="#/services" data-tab="services" class="nav-item">
+            <span id="nav-svc-label">服务与配置</span>
+            <span id="nav-badge-svc" class="nav-pill"></span>
+          </a>
+          <a href="#/server" data-tab="server" class="nav-item">
+            <span>文件与系统</span>
+          </a>
+          <a href="#/ssh" data-tab="ssh" data-module="web_ssh" class="nav-item">
+            <span>SSH 终端</span>
+            <span id="nav-badge-ssh" class="nav-pill"></span>
+          </a>
+
+          <div class="nav-group">安全</div>
+          <a href="#/audit" data-tab="audit" class="nav-item">
+            <span>趋势与记录</span>
+          </a>
+        </nav>
+
+        <div class="sidebar-footer">
+          <button id="btn-settings" class="sidebar-action" title="偏好设置">
+            <svg class="ico gear-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
+            <span>偏好设置</span>
+          </button>
+          <button id="btn-logout-rail" class="sidebar-icon-btn" title="退出登录" aria-label="退出登录">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          </button>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <div id="alert-bar" class="alert-bar hidden"></div>
+        <div id="job-banner" class="job-banner hidden"></div>
+
+        <!-- TAB 1: Overview -->
+        <section id="tab-overview" class="tab-panel">
+          <div class="kpi-grid">
+            <div class="panel kpi-card">
+              <div class="kpi-head"><span>CPU</span><span id="ov-bbr" class="badge badge-ok mono">bbr</span></div>
+              <div class="kpi-val mono" id="ov-cpu">--%</div>
+              <div class="bar"><div id="ov-cpu-bar" class="bar-fill"></div></div>
+              <div class="kpi-sub mono" id="ov-cpu-sub">steal --% · iowait --% · load --</div>
+            </div>
+            <div class="panel kpi-card">
+              <div class="kpi-head"><span>内存</span><span id="ov-mem-pct" class="muted mono">--%</span></div>
+              <div class="kpi-val mono" id="ov-mem">-- MiB</div>
+              <div class="bar"><div id="ov-mem-bar" class="bar-fill"></div></div>
+              <div class="kpi-sub mono" id="ov-mem-sub">可用 -- MiB · Swap --</div>
+            </div>
+            <div class="panel kpi-card">
+              <div class="kpi-head"><span>磁盘</span><span id="ov-cert-pill" class="badge mono">证书 --</span></div>
+              <div class="kpi-val mono" id="ov-disk">-- GB</div>
+              <div class="bar"><div id="ov-disk-bar" class="bar-fill"></div></div>
+              <div class="kpi-sub mono" id="ov-disk-sub">剩余 -- GB · inode --%</div>
+            </div>
+            <div class="panel kpi-card">
+              <div class="kpi-head"><span>实时网速</span><span id="ov-iface" class="muted mono">eth0</span></div>
+              <div class="net-rates mono">
+                <span>↓ <strong id="ov-rx">--</strong></span>
+                <span>↑ <strong id="ov-tx">--</strong></span>
+              </div>
+              <div id="ov-net-spark" class="sparkline"></div>
+              <div class="kpi-sub mono" id="ov-net-total">累计 ↓ -- GB · ↑ -- GB</div>
+            </div>
+          </div>
+
+          <div class="grid-12">
+            <div class="col-7 stack-md">
+              <div class="panel">
+                <div class="panel-head">
+                  <h2>服务状态</h2>
+                  <a href="#/services" class="link-sm">查看日志与管理</a>
+                </div>
+                <div id="ov-services" class="svc-strip"></div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-head">
+                  <div class="btn-row">
+                    <h2>24 小时趋势</h2>
+                    <span id="ov-chart-stat" class="muted mono"></span>
+                  </div>
+                  <div class="btn-row">
+                    <div class="seg-group" id="ov-chart-seg">
+                      <button type="button" class="seg-btn active" data-ovchart="cpu">CPU</button>
+                      <button type="button" class="seg-btn" data-ovchart="mem">内存</button>
+                    </div>
+                    <a href="#/audit" class="link-sm">7 天</a>
+                  </div>
+                </div>
+                <div id="ov-chart-main" class="chart-box"></div>
+              </div>
+
+              <div class="panel" data-module="xui">
+                <div class="panel-head">
+                  <h2>订阅用量</h2>
+                  <div class="btn-row">
+                    <a href="#/users" class="link-sm">IP 与明细</a>
+                    <button id="ov-sync-sub" class="btn btn-ghost btn-xs">同步订阅</button>
+                  </div>
+                </div>
+                <div id="ov-users-body" class="stack-sm"></div>
+              </div>
+            </div>
+
+            <div class="col-5 stack-md">
+              <div class="panel" data-module="warp">
+                <div class="panel-head">
+                  <h2>WARP 解锁</h2>
+                  <div class="btn-row">
+                    <button id="ov-warp-probe" class="btn btn-ghost btn-xs">检测</button>
+                    <button id="ov-warp-heal" class="btn btn-primary btn-xs">切换节点</button>
+                  </div>
+                </div>
+                <div id="ov-warp-body" class="kv-list"></div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-head">
+                  <h2>安全与端口</h2>
+                  <a href="#/audit" class="link-sm">详情</a>
+                </div>
+                <div id="ov-sec-body"></div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-head"><h2>常用入口</h2></div>
+                <div class="quick-grid">
+                  <a href="#/ssh" data-module="web_ssh" class="quick-card"><strong>SSH 终端</strong><span class="muted">网页直连命令行</span></a>
+                  <a href="#/server" class="quick-card"><strong>文件管理</strong><span class="muted">目录树与文件预览</span></a>
+                  <a href="#/services" data-module="clash_editor" class="quick-card"><strong>Clash 配置</strong><span class="muted">在线编辑与回滚</span></a>
+                  <a href="#/users" data-module="xui" class="quick-card"><strong>IP 记录</strong><span class="muted">按地区排查共享</span></a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: Users & Traffic -->
+        <section id="tab-users" class="tab-panel hidden" data-module="xui">
+          <div class="panel-head standalone">
+            <div>
+              <h2>用户与流量</h2>
+              <p class="muted">实时同步 3X-UI 用量，每分钟记录活跃 IP 与归属地</p>
+            </div>
+            <div class="btn-row">
+              <button id="btn-users-sample" class="btn btn-ghost btn-sm">采集一次</button>
+              <button id="btn-users-refresh" class="btn btn-ghost btn-sm">刷新</button>
+              <button id="btn-users-sync" class="btn btn-primary btn-sm">同步订阅</button>
+            </div>
+          </div>
+
+          <div id="users-cards" class="users-grid"></div>
+
+          <div class="grid-12">
+            <div class="col-5 panel">
+              <div class="panel-head">
+                <h2>本月流量占比</h2>
+                <button id="btn-donut-reset" type="button" class="btn btn-ghost btn-xs hidden">显示全部</button>
+              </div>
+              <div id="users-usage-donut"></div>
+            </div>
+            <div class="col-7 panel">
+              <div class="panel-head">
+                <h2>分时段流量</h2>
+                <span id="abuse-chart-meta" class="muted mono"></span>
+              </div>
+              <div id="abuse-traffic-chart" class="chart-box"></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>IP 与异常记录</h2>
+                <p id="abuse-reconcile-note" class="muted">每分钟记录活跃 IP、归属地与增量流量</p>
+              </div>
+              <div class="btn-row">
+                <select id="abuse-email-filter" class="select-sm">
+                  <option value="all">全部账号</option>
+                </select>
+                <div class="seg-group">
+                  <button type="button" class="seg-btn abuse-range" data-arange="1h">1h</button>
+                  <button type="button" class="seg-btn abuse-range active" data-arange="24h">24h</button>
+                  <button type="button" class="seg-btn abuse-range" data-arange="7d">7天</button>
+                  <button type="button" class="seg-btn abuse-range" data-arange="30d">30天</button>
+                </div>
+                <button id="btn-toggle-ip-mask" class="btn btn-ghost btn-sm">IP 脱敏</button>
+              </div>
+            </div>
+
+            <div id="abuse-risk-strip" class="abuse-strip"></div>
+            <div id="abuse-ip-table" class="table-scroll"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h2>入站节点统计</h2>
+              <span id="inbounds-summary" class="muted mono"></span>
+            </div>
+            <div id="inbounds-table"></div>
+          </div>
+        </section>
+
+        <!-- TAB 3: WARP & Gemini -->
+        <section id="tab-warp" class="tab-panel hidden" data-module="warp">
+          <div class="panel-head standalone">
+            <div>
+              <h2>WARP 与解锁</h2>
+              <p class="muted">监测 Wireproxy 双栈 IPv6 与目标地区连通状态</p>
+            </div>
+            <div class="btn-row">
+              <button id="btn-warp-probe" class="btn btn-ghost btn-sm">重新检测</button>
+              <button id="btn-warp-heal" class="btn btn-primary btn-sm">立即切换节点</button>
+            </div>
+          </div>
+          <div class="grid-12 full-h-split">
+            <div id="warp-detail" class="col-5 panel"></div>
+            <div class="col-7 panel flex-col">
+              <div class="panel-head">
+                <h2>巡检日志</h2>
+                <button id="btn-warp-logs" class="btn btn-ghost btn-sm">刷新</button>
+              </div>
+              <pre id="warp-log-box" class="log-box log-fill mono">加载中...</pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: Services & Clash Config -->
+        <section id="tab-services" class="tab-panel hidden">
+          <div class="panel">
+            <div class="panel-head">
+              <h2>服务状态</h2>
+              <button id="btn-svc-refresh" class="btn btn-ghost btn-sm">刷新</button>
+            </div>
+            <div id="svc-table-wrap" class="table-scroll"></div>
+          </div>
+
+          <div class="grid-12" data-module="clash_editor">
+            <div class="col-8 panel flex-col">
+              <div class="panel-head">
+                <h2>Clash 配置</h2>
+                <div class="btn-row">
+                  <select id="clash-profile-select" class="select-sm"></select>
+                  <button id="btn-clash-reload" class="btn btn-ghost btn-sm">重读</button>
+                  <button id="btn-clash-save" class="btn btn-primary btn-sm">保存</button>
+                </div>
+              </div>
+              <div id="clash-meta" class="meta-bar mono"></div>
+              <textarea id="clash-editor" class="code-editor code-editor-tall mono" spellcheck="false" rows="20"></textarea>
+            </div>
+
+            <div class="col-4 panel flex-col">
+              <div class="panel-head"><h2>历史备份</h2></div>
+              <p class="muted" style="margin-bottom:10px">每次保存自动备份，保留最近 10 份。</p>
+              <div id="clash-backup-list" class="backup-list"></div>
+              <div class="panel-subbox">
+                <h3>保存校验</h3>
+                <ul class="rule-list muted">
+                  <li>校验 SHA256，防止并发覆盖</li>
+                  <li>校验 YAML 语法正确性</li>
+                  <li>按配置校验 <code>ipv6: false</code></li>
+                  <li>检查策略组与分流规则完整</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5: Files & System Info -->
+        <section id="tab-server" class="tab-panel hidden">
+          <div class="subtabs-bar">
+            <div class="seg-group">
+              <button type="button" class="seg-btn subtab active" data-subtab="files" data-module="files">文件管理</button>
+              <button type="button" class="seg-btn subtab" data-subtab="sysinfo">系统信息</button>
+            </div>
+            <div id="file-quick-chips" class="chip-row"></div>
+          </div>
+
+          <div id="sub-files" class="file-ide" data-module="files">
+            <div class="panel file-tree-pane flex-col">
+              <div class="panel-head compact">
+                <h3>目录</h3>
+                <button id="btn-tree-refresh" class="btn btn-ghost btn-xs">刷新</button>
+              </div>
+              <div id="file-tree-root" class="tree-scroll"></div>
+            </div>
+
+            <div class="panel file-list-pane flex-col">
+              <div class="file-toolbar">
+                <div id="file-breadcrumb" class="breadcrumb mono"></div>
+                <div class="btn-row">
+                  <select id="file-sort" class="select-sm">
+                    <option value="name">按名称</option>
+                    <option value="size">按大小</option>
+                    <option value="mtime">按时间</option>
+                  </select>
+                  <input id="file-filter" type="text" class="input input-sm" placeholder="筛选文件...">
+                </div>
+              </div>
+              <div id="file-list-wrap" class="table-scroll flex-fill"></div>
+            </div>
+
+            <div class="panel file-preview-pane flex-col">
+              <div class="panel-head compact">
+                <span id="file-preview-path" class="mono muted preview-title">选择文件预览</span>
+                <div class="btn-row">
+                  <span id="file-preview-badge" class="badge hidden"></span>
+                  <button id="btn-file-copy" class="btn btn-ghost btn-xs hidden">复制</button>
+                  <button id="btn-file-zoom" class="btn btn-ghost btn-xs hidden">全屏</button>
+                </div>
+              </div>
+              <div id="file-preview-body" class="code-viewer mono flex-fill"><div style="padding:14px" class="muted">选择左侧文件查看内容（上限 512 KB，私钥与敏感文件受保护）。</div></div>
+            </div>
+          </div>
+
+          <div id="sub-sysinfo" class="hidden">
+            <div class="panel-head standalone">
+              <h2>系统概况</h2>
+              <button id="btn-sysinfo-refresh" class="btn btn-ghost btn-sm">刷新</button>
+            </div>
+            <div id="sysinfo-grid" class="sysinfo-4col"></div>
+            <div class="panel">
+              <div class="panel-head">
+                <h2>进程占用</h2>
+                <div class="btn-row">
+                  <input id="proc-filter" type="text" class="input input-sm" placeholder="搜索进程...">
+                  <div class="seg-group">
+                    <button type="button" class="seg-btn proc-sort active" data-psort="rss">内存</button>
+                    <button type="button" class="seg-btn proc-sort" data-psort="cpu">CPU</button>
+                  </div>
+                </div>
+              </div>
+              <div id="sysinfo-procs" class="table-scroll"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 6: Web SSH Terminal -->
+        <section id="tab-ssh" class="tab-panel hidden" data-module="web_ssh">
+          <div class="ssh-workspace">
+            <div class="panel ssh-bar">
+              <div class="ssh-inputs">
+                <span class="badge" id="ssh-status-badge">未连接</span>
+                <label class="ssh-lbl">用户<input id="ssh-user" class="input input-xs mono" value="root"></label>
+                <label class="ssh-lbl">主机<input id="ssh-host" class="input input-xs mono" value="127.0.0.1"></label>
+                <label class="ssh-lbl">端口<input id="ssh-port" class="input input-xxs mono" value="22"></label>
+              </div>
+              <div class="btn-row">
+                <button id="btn-ssh-connect" class="btn btn-primary btn-sm">连接</button>
+                <button id="btn-ssh-paste" class="btn btn-ghost btn-sm" title="粘贴剪贴板（也支持 Ctrl+V 或右键粘贴）">粘贴</button>
+                <button id="btn-ssh-disconnect" class="btn btn-danger btn-sm" disabled>断开</button>
+                <button id="btn-ssh-clear" class="btn btn-ghost btn-sm">清屏</button>
+              </div>
+            </div>
+
+            <div class="ssh-cmdbar">
+              <span class="muted">快捷命令</span>
+              <button class="btn btn-ghost btn-xs ssh-quick" data-cmd="free -m && df -h /&#13;">内存与磁盘</button>
+              <button class="btn btn-ghost btn-xs ssh-quick" data-cmd="systemctl status&#13;">服务状态</button>
+              <button class="btn btn-ghost btn-xs ssh-quick" data-cmd="ss -tulnp&#13;">监听端口</button>
+              <button class="btn btn-ghost btn-xs ssh-quick" data-cmd="nginx -t&#13;">Nginx 校验</button>
+              <span class="muted" style="margin-left:auto">按键</span>
+              <button class="btn btn-ghost btn-xs ssh-key" data-key="&#9;">Tab</button>
+              <button class="btn btn-ghost btn-xs ssh-key" data-key="&#27;">Esc</button>
+              <button class="btn btn-ghost btn-xs ssh-key" data-key="&#3;">Ctrl+C</button>
+              <button class="btn btn-ghost btn-xs ssh-key" data-key="&#12;">Ctrl+L</button>
+            </div>
+
+            <div id="ssh-terminal-host" class="ssh-term-box"></div>
+          </div>
+        </section>
+
+        <!-- TAB 7: Trends & Audit -->
+        <section id="tab-audit" class="tab-panel hidden">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>资源趋势</h2>
+                <p id="hist-summary" class="muted">30 天自动滚动</p>
+              </div>
+              <div class="seg-group">
+                <button type="button" class="seg-btn hist-range active" data-range="24h">24 小时</button>
+                <button type="button" class="seg-btn hist-range" data-range="7d">7 天</button>
+              </div>
+            </div>
+            <div class="two-col">
+              <div>
+                <div class="chart-title">CPU (%)</div>
+                <div id="chart-cpu" class="chart-box"></div>
+              </div>
+              <div>
+                <div class="chart-title">内存 (MiB)</div>
+                <div id="chart-mem" class="chart-box"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-12">
+            <div class="col-7 panel">
+              <div class="panel-head">
+                <h2>监听端口</h2>
+                <button id="btn-sec-refresh" class="btn btn-ghost btn-sm">刷新</button>
+              </div>
+              <div id="sec-ports" class="table-scroll"></div>
+            </div>
+            <div class="col-5 panel">
+              <div class="panel-head"><h2>证书与安全</h2></div>
+              <div id="sec-meta"></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h2>操作记录</h2>
+              <button id="btn-audit-refresh" class="btn btn-ghost btn-sm">刷新</button>
+            </div>
+            <div id="audit-table-wrap" class="table-scroll"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Settings Popover -->
+    <div id="settings-popover" class="settings-popover hidden" role="dialog" aria-label="偏好设置">
+      <div class="sp-head">
+        <strong>偏好设置</strong>
+        <button id="sp-close" type="button" class="btn btn-ghost btn-xs">关闭</button>
+      </div>
+      <div class="sp-row">
+        <span class="sp-label">外观主题</span>
+        <div class="seg-group sp-seg">
+          <button type="button" class="seg-btn sp-theme" data-theme-val="system">跟随系统</button>
+          <button type="button" class="seg-btn sp-theme" data-theme-val="dark">深色</button>
+          <button type="button" class="seg-btn sp-theme" data-theme-val="light">浅色</button>
+        </div>
+      </div>
+      <div class="sp-row">
+        <span class="sp-label">刷新间隔</span>
+        <div class="seg-group sp-seg">
+          <button type="button" class="seg-btn sp-poll" data-poll-val="3000">3s</button>
+          <button type="button" class="seg-btn sp-poll" data-poll-val="5000">5s</button>
+          <button type="button" class="seg-btn sp-poll" data-poll-val="10000">10s</button>
+          <button type="button" class="seg-btn sp-poll" data-poll-val="0">暂停</button>
+        </div>
+      </div>
+      <div class="sp-row" data-module="xui">
+        <span class="sp-label">IP 脱敏显示</span>
+        <button type="button" id="sp-ip-mask" class="switch-btn" aria-pressed="false"><span class="switch-knob"></span></button>
+      </div>
+      <div class="sp-foot">
+        <a id="sp-xui-link" class="btn btn-ghost btn-sm sp-foot-btn hidden" href="#" target="_blank" rel="noopener noreferrer">3X-UI 面板 ↗</a>
+        <button id="btn-logout-pop" type="button" class="btn btn-danger btn-sm sp-foot-btn">退出登录</button>
+      </div>
+      <div id="sp-version" class="sp-version muted mono">LiteOps</div>
+    </div>
+
+    <!-- Mobile bottom nav -->
+    <nav class="bottom-nav" id="mobile-nav">
+      <a href="#/overview" data-tab="overview" class="bnav-item active">总览</a>
+      <a href="#/users" data-tab="users" data-module="xui" class="bnav-item">流量</a>
+      <a href="#/warp" data-tab="warp" data-module="warp" class="bnav-item">WARP</a>
+      <a href="#/services" data-tab="services" class="bnav-item">服务</a>
+      <a href="#/server" data-tab="server" class="bnav-item">文件</a>
+      <a href="#/ssh" data-tab="ssh" data-module="web_ssh" class="bnav-item">SSH</a>
+      <a href="#/audit" data-tab="audit" class="bnav-item">记录</a>
+    </nav>
+  </div>
+
+  <!-- Generic Modal -->
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div id="modal-card" class="modal-card">
+      <div class="modal-head">
+        <h3 id="modal-title">详情</h3>
+        <button id="modal-close" class="btn btn-ghost btn-sm">关闭</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+      <div id="modal-foot" class="modal-foot hidden"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="./qr.js"></script>
+  <script src="./term.js"></script>
+  <script src="./charts.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+[Unit]
+Description=LiteOps Lightweight Linux VPS Ops Console
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=liteops
+Group=liteops
+WorkingDirectory=/opt/liteops
+ExecStart=/usr/bin/python3 -B -m liteops.server --config /etc/liteops/config.json
+Restart=on-failure
+RestartSec=3
+RuntimeDirectory=liteops
+RuntimeDirectoryMode=0750
+
+# Hard resource caps tuned for 1C1G servers (cgroup v2 includes page cache in MemoryCurrent)
+Nice=10
+CPUQuota=60%
+MemoryHigh=110M
+MemoryMax=140M
+MemorySwapMax=0
+TasksMax=64
+
+# Keep NoNewPrivileges=no so scoped setuid sudo to helper.py works;
+# keep PrivateTmp=no so lock files in /tmp can coordinate with cron jobs if needed.
+NoNewPrivileges=no
+PrivateTmp=no
+
+[Install]
+WantedBy=multi-user.target

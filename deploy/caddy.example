@@ -1,0 +1,7 @@
+# Add inside your Caddyfile site block (replace /admin with your chosen base_path):
+handle_path /admin/* {
+    reverse_proxy 127.0.0.1:18443 {
+        header_up X-Real-IP {remote_host}
+    }
+}
+redir /admin /admin/ 301

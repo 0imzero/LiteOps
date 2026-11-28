@@ -1,0 +1,3 @@
+# Place this file at /etc/nginx/conf.d/00-liteops-rate-limit.conf
+# The "00-" prefix ensures Nginx parses limit_req_zone before server blocks that reference it.
+limit_req_zone $binary_remote_addr zone=liteops_login:10m rate=5r/m;
