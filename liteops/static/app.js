@@ -1443,13 +1443,91 @@
     </table>`;
   }
 
-  /* Web SSH Terminal */
+  /* Web SSH Terminal (with verified-OK local browser password remember) */
+  const SSH_PWD_STORE_KEY = "liteops_ssh_saved_v1";
+  const ANSI_STRIP_RE = /\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g;
+
+  function sshTargetKey() {
+    const user = ($("ssh-user") && $("ssh-user").value.trim()) || "root";
+    const host = ($("ssh-host") && $("ssh-host").value.trim()) || "127.0.0.1";
+    const port = parseInt(($("ssh-port") && $("ssh-port").value) || "22", 10) || 22;
+    return `${user}@${host}:${port}`;
+  }
+
+  function loadSavedSshPasswords() {
+    try {
+      const raw = localStorage.getItem(SSH_PWD_STORE_KEY);
+      const obj = raw ? JSON.parse(raw) : {};
+      return obj && typeof obj === "object" ? obj : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function saveSshPasswordLocal(key, pwd) {
+    try {
+      const map = loadSavedSshPasswords();
+      map[key] = pwd;
+      localStorage.setItem(SSH_PWD_STORE_KEY, JSON.stringify(map));
+    } catch (_) {}
+  }
+
+  function deleteSshPasswordLocal(key) {
+    try {
+      const map = loadSavedSshPasswords();
+      if (key in map) {
+        delete map[key];
+        localStorage.setItem(SSH_PWD_STORE_KEY, JSON.stringify(map));
+      }
+    } catch (_) {}
+  }
+
+  function syncSshSavedUI() {
+    const passEl = $("ssh-pass");
+    const remEl = $("ssh-remember");
+    const fgtEl = $("btn-ssh-forget");
+    if (!passEl || !remEl || !fgtEl) return;
+    const key = sshTargetKey();
+    const map = loadSavedSshPasswords();
+    if (map[key]) {
+      passEl.value = map[key];
+      remEl.checked = true;
+      fgtEl.classList.remove("hidden");
+    } else {
+      if (passEl.dataset.autofilled === "1") passEl.value = "";
+      fgtEl.classList.add("hidden");
+    }
+    passEl.dataset.autofilled = map[key] ? "1" : "0";
+  }
+
   function initSshTerminal() {
+    syncSshSavedUI();
     if (!state.term) {
       state.term = new window.MiniTerm($("ssh-terminal-host"), {
         onData: (data) => {
-          if (state.sshWs && state.sshWs.readyState === WebSocket.OPEN) {
-            state.sshWs.send(JSON.stringify({ type: "input", data }));
+          const ws = state.sshWs;
+          if (ws && ws.readyState === WebSocket.OPEN) {
+            if (ws._awaitingPrompt) {
+              for (let i = 0; i < data.length; i++) {
+                const ch = data[i];
+                const code = ch.charCodeAt(0);
+                if (ch === "\r" || ch === "\n") {
+                  if (ws._typedPwdBuf) {
+                    ws._candidatePwd = ws._typedPwdBuf;
+                  }
+                  ws._typedPwdBuf = "";
+                  ws._awaitingPrompt = false;
+                } else if (ch === "\x7f" || ch === "\b") {
+                  ws._typedPwdBuf = ws._typedPwdBuf.slice(0, -1);
+                } else if (ch === "\x03") {
+                  ws._typedPwdBuf = "";
+                  ws._awaitingPrompt = false;
+                } else if (code >= 32) {
+                  ws._typedPwdBuf += ch;
+                }
+              }
+            }
+            ws.send(JSON.stringify({ type: "input", data }));
           }
         },
         onResize: (cols, rows) => {
@@ -1459,7 +1537,7 @@
         },
       });
       state.term.write(`\x1b[1;34m${state.siteTitle} Web SSH Terminal\x1b[0m\r\n`);
-      state.term.write("默认连接本机 \x1b[32mroot@127.0.0.1:22\x1b[0m。支持 \x1b[33mCtrl+V\x1b[0m、\x1b[33m右键粘贴\x1b[0m 或点击上方「粘贴」输入密码。\r\n");
+      state.term.write("默认连接本机 \x1b[32mroot@127.0.0.1:22\x1b[0m。可在上方输入密码并勾选「记住密码」（登录确认成功后保存于本地浏览器），或直接在终端内 \x1b[33mCtrl+V\x1b[0m 粘贴。\r\n");
     } else {
       state.term.fit();
       state.term.focus();
@@ -1476,15 +1554,38 @@
     setNavPill("nav-badge-ssh", connected ? "在线" : "", "ok");
   }
 
+  function finalizeVerifiedSshPassword(ws) {
+    if (!ws || ws._authVerified || !ws._candidatePwd) return;
+    ws._authVerified = true;
+    ws._verifiedPwd = ws._candidatePwd;
+    ws._candidatePwd = "";
+    const remEl = $("ssh-remember");
+    if (remEl && remEl.checked) {
+      const prev = loadSavedSshPasswords()[ws._targetKey];
+      saveSshPasswordLocal(ws._targetKey, ws._verifiedPwd);
+      const passEl = $("ssh-pass");
+      if (passEl && sshTargetKey() === ws._targetKey) {
+        passEl.value = ws._verifiedPwd;
+        passEl.dataset.autofilled = "1";
+        if ($("btn-ssh-forget")) $("btn-ssh-forget").classList.remove("hidden");
+      }
+      if (prev !== ws._verifiedPwd) {
+        toast("SSH 登录成功，已记住密码（仅保存在本地浏览器）", "ok");
+      }
+    }
+  }
+
   async function connectSsh() {
     initSshTerminal();
     disconnectSsh(false);
     const user = $("ssh-user").value.trim() || "root";
     const host = $("ssh-host").value.trim() || "127.0.0.1";
     const port = parseInt($("ssh-port").value, 10) || 22;
+    const presetPass = ($("ssh-pass") && $("ssh-pass").value) || "";
+    const targetKey = `${user}@${host}:${port}`;
 
     setSshStatus(false, "连接中...");
-    toast(`正在连接 ${user}@${host}:${port}...`, "info");
+    toast(`正在连接 ${targetKey}...`, "info");
     const r = await api("api/v1/ssh/ticket", { method: "POST", body: { host, port, username: user } });
     if (!r.ok || !r.data.ticket) {
       setSshStatus(false, "连接失败");
@@ -1496,23 +1597,71 @@
     const baseDir = location.pathname.endsWith("/") ? location.pathname : location.pathname + "/";
     const wsUrl = `${proto}//${location.host}${baseDir}api/v1/ssh/ws?ticket=${encodeURIComponent(r.data.ticket)}&cols=${state.term.cols}&rows=${state.term.rows}`;
 
-    state.term.write(`\r\n\x1b[90m--- 正在连接 ${user}@${host}:${port} ---\x1b[0m\r\n`);
+    state.term.write(`\r\n\x1b[90m--- 正在连接 ${targetKey} ---\x1b[0m\r\n`);
     const ws = new WebSocket(wsUrl);
     ws._manualClose = false;
     ws._cleanExit = false;
+    ws._targetKey = targetKey;
+    ws._presetPass = presetPass;
+    ws._outTail = "";
+    ws._autoSent = false;
+    ws._awaitingPrompt = false;
+    ws._typedPwdBuf = "";
+    ws._candidatePwd = "";
+    ws._authVerified = false;
+    ws._verifiedPwd = "";
+    ws._saveTimer = null;
     state.sshWs = ws;
 
     ws.onopen = () => {
       setSshStatus(true, `已连接 ${user}@${host}`);
-      toast(`SSH 已连接：${user}@${host}:${port}`, "ok");
+      toast(`SSH 已连接：${targetKey}`, "ok");
       state.term.fit();
       state.term.focus();
     };
     ws.onmessage = (ev) => {
       try {
         const msg = JSON.parse(ev.data);
-        if (msg.type === "output" && msg.data) state.term.write(msg.data);
-        else if (msg.type === "exit") {
+        if (msg.type === "output" && msg.data) {
+          state.term.write(msg.data);
+          const clean = msg.data.replace(ANSI_STRIP_RE, "");
+          ws._outTail = (ws._outTail + clean).slice(-400);
+
+          if (/Permission denied|Authentication failed|please try again/i.test(clean)) {
+            clearTimeout(ws._saveTimer);
+            ws._saveTimer = null;
+            ws._candidatePwd = "";
+            ws._awaitingPrompt = false;
+            if (ws._autoSent) {
+              toast("SSH 密码认证失败，请核对或清除已保存的密码", "err");
+            }
+            return;
+          }
+
+          if (/(?:password|passphrase)[^:\r\n]*:\s*$/i.test(ws._outTail)) {
+            clearTimeout(ws._saveTimer);
+            ws._saveTimer = null;
+            if (ws._presetPass && !ws._autoSent) {
+              ws._autoSent = true;
+              ws._candidatePwd = ws._presetPass;
+              ws._awaitingPrompt = false;
+              ws.send(JSON.stringify({ type: "input", data: ws._presetPass + "\r" }));
+            } else {
+              ws._awaitingPrompt = true;
+              ws._typedPwdBuf = "";
+            }
+            return;
+          }
+
+          if (ws._candidatePwd && !ws._authVerified) {
+            const trimmed = clean.trim();
+            if (trimmed.length >= 2 && !/^(?:password|passphrase)/i.test(trimmed)) {
+              clearTimeout(ws._saveTimer);
+              ws._saveTimer = setTimeout(() => finalizeVerifiedSshPassword(ws), 350);
+            }
+          }
+        } else if (msg.type === "exit") {
+          clearTimeout(ws._saveTimer);
           ws._cleanExit = true;
           state.term.write(`\r\n\x1b[33m[SSH 会话已结束，退出码 ${msg.code}]\x1b[0m\r\n`);
           toast(`SSH 会话已结束（退出码 ${msg.code}）`, "info");
@@ -1524,6 +1673,7 @@
       toast("WebSocket 连接异常，请重试", "err");
     };
     ws.onclose = () => {
+      clearTimeout(ws._saveTimer);
       if (state.sshWs === ws) state.sshWs = null;
       setSshStatus(false, "已断开");
       if (!ws._manualClose && !ws._cleanExit) {
@@ -1535,6 +1685,7 @@
   function disconnectSsh(manual) {
     const ws = state.sshWs;
     if (ws) {
+      clearTimeout(ws._saveTimer);
       ws._manualClose = true;
       ws.onerror = null;
       ws.onmessage = null;
@@ -1943,6 +2094,64 @@
     });
 
     $("btn-ssh-connect").onclick = connectSsh;
+    ["ssh-user", "ssh-host", "ssh-port"].forEach((id) => {
+      const el = $(id);
+      if (el) el.addEventListener("change", syncSshSavedUI);
+    });
+    if ($("ssh-pass")) {
+      $("ssh-pass").addEventListener("input", () => {
+        $("ssh-pass").dataset.autofilled = "0";
+      });
+      $("ssh-pass").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          connectSsh();
+        }
+      });
+    }
+    if ($("ssh-remember")) {
+      $("ssh-remember").onchange = () => {
+        const key = sshTargetKey();
+        if (!$("ssh-remember").checked) {
+          const had = !!loadSavedSshPasswords()[key];
+          deleteSshPasswordLocal(key);
+          if (had) {
+            if ($("ssh-pass")) {
+              $("ssh-pass").value = "";
+              $("ssh-pass").dataset.autofilled = "0";
+            }
+            if ($("btn-ssh-forget")) $("btn-ssh-forget").classList.add("hidden");
+            toast("已清除当前主机保存的密码", "ok");
+          }
+        } else {
+          const ws = state.sshWs;
+          if (ws && ws._authVerified && ws._verifiedPwd && ws._targetKey === key) {
+            saveSshPasswordLocal(key, ws._verifiedPwd);
+            if ($("ssh-pass")) {
+              $("ssh-pass").value = ws._verifiedPwd;
+              $("ssh-pass").dataset.autofilled = "1";
+            }
+            if ($("btn-ssh-forget")) $("btn-ssh-forget").classList.remove("hidden");
+            toast("已记住当前主机密码（仅保存在本地浏览器）", "ok");
+          } else {
+            toast("将在本次 SSH 登录确认成功后自动记住密码", "info");
+          }
+        }
+      };
+    }
+    if ($("btn-ssh-forget")) {
+      $("btn-ssh-forget").onclick = () => {
+        const key = sshTargetKey();
+        deleteSshPasswordLocal(key);
+        if ($("ssh-pass")) {
+          $("ssh-pass").value = "";
+          $("ssh-pass").dataset.autofilled = "0";
+        }
+        if ($("ssh-remember")) $("ssh-remember").checked = false;
+        $("btn-ssh-forget").classList.add("hidden");
+        toast("已清除当前主机保存的密码", "ok");
+      };
+    }
     $("btn-ssh-paste").onclick = async () => {
       if (!state.sshWs || state.sshWs.readyState !== WebSocket.OPEN) {
         toast("请先点击「连接」", "warn");

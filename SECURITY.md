@@ -20,7 +20,7 @@ LiteOps is designed for single-administrator VPS management and enforces the fol
 4. **File Explorer restrictions**:
    - Denies reading `/etc/shadow`, `/etc/sudoers`, SSH private keys, TLS private keys, SQLite database files, and `/etc/liteops/config.json`.
    - Automatically redacts lines matching `PrivateKey`, `PresharedKey`, `Password`, `Secret`, `ApiKey`, or `Token`.
-5. **Web SSH**: Executes `/usr/bin/ssh` as unprivileged `liteops` so host `sshd` enforces standard authentication (keys/passwords/`fail2ban`). LiteOps never stores SSH credentials.
+5. **Web SSH**: Executes `/usr/bin/ssh` as unprivileged `liteops` so host `sshd` enforces standard authentication (keys/passwords/`fail2ban`). LiteOps never stores SSH credentials on the server; the optional "Remember password" feature stores credentials strictly in the local browser's `localStorage` and can be cleared with one click.
 
 ## Reporting a Vulnerability
 

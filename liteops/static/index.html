@@ -416,9 +416,12 @@
             <div class="panel ssh-bar">
               <div class="ssh-inputs">
                 <span class="badge" id="ssh-status-badge">未连接</span>
-                <label class="ssh-lbl">用户<input id="ssh-user" class="input input-xs mono" value="root"></label>
+                <label class="ssh-lbl">用户<input id="ssh-user" class="input input-user mono" value="root"></label>
                 <label class="ssh-lbl">主机<input id="ssh-host" class="input input-xs mono" value="127.0.0.1"></label>
                 <label class="ssh-lbl">端口<input id="ssh-port" class="input input-xxs mono" value="22"></label>
+                <label class="ssh-lbl">密码<input id="ssh-pass" type="password" class="input input-xs mono" autocomplete="off" placeholder="留空在终端输入"></label>
+                <label class="ssh-check" title="登录验证通过后仅保存在当前浏览器本地，不上传服务器"><input id="ssh-remember" type="checkbox"><span>记住密码</span></label>
+                <button id="btn-ssh-forget" type="button" class="btn btn-ghost btn-xs hidden" title="清除当前主机已记住的密码">清除</button>
               </div>
               <div class="btn-row">
                 <button id="btn-ssh-connect" class="btn btn-primary btn-sm">连接</button>

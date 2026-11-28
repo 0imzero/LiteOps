@@ -2,7 +2,7 @@
 
 **English** | [简体中文](./README.md)
 
-[![Version](https://img.shields.io/badge/version-1.0.2-blue.svg)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.1.0-blue.svg)](./CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.10%2B%20stdlib-3776AB.svg)](https://www.python.org/)
 [![Dependencies](https://img.shields.io/badge/runtime%20deps-0-brightgreen.svg)](#tech-stack)
@@ -54,7 +54,7 @@ Built purely with the Python 3 standard library and vanilla HTML/CSS/JS (zero th
 - **Service Control**: Monitor configured `systemd` units (state, PID, RSS, uptime), view `journalctl` logs, and run cooldown-protected restarts (`nginx -t` pre-check before reloading Nginx).
 - **Read-Only File Explorer**: Three-pane IDE layout (collapsible directory tree, sortable/filterable list, line-numbered preview) with denylists for private keys/shadow/DB files and automatic redaction for `PrivateKey` / `Password` / `Token` lines.
 - **Host & Process Inspector**: Hardware, OS/kernel, interfaces, routes, DNS, `sysctl` values, filesystems, installed tool versions, and sortable process table.
-- **Built-In Web SSH**: Pure Python stdlib RFC 6455 WebSocket + PTY `/usr/bin/ssh` terminal with theme-aware light/dark palette, `Ctrl+V` / right-click paste, quick command bar, 15-minute idle timeout, and audit logging.
+- **Built-In Web SSH**: Pure Python stdlib RFC 6455 WebSocket + PTY `/usr/bin/ssh` terminal with theme-aware light/dark palette, optional browser-local password remember (saved only after verified login, never stored on the server), `Ctrl+V` / right-click paste, quick command bar, 15-minute idle timeout, and audit logging.
 - **Security & Audit**: Expected listening port matrix, SSL cert expiry monitor (aware of 6-day short-lived IP certs), `fail2ban` ban counters, 24h SSH failure count, and full write-action audit log.
 
 ---
@@ -90,7 +90,7 @@ cd LiteOps
 sudo bash scripts/install.sh
 
 # Option 2: minimal VPS without git (download release tarball)
-mkdir -p LiteOps && curl -fsSL https://github.com/0imzero/LiteOps/archive/refs/tags/v1.0.2.tar.gz | tar -xz --strip-components=1 -C LiteOps
+mkdir -p LiteOps && curl -fsSL https://github.com/0imzero/LiteOps/archive/refs/tags/v1.1.0.tar.gz | tar -xz --strip-components=1 -C LiteOps
 cd LiteOps && sudo bash scripts/install.sh
 ```
 

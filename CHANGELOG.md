@@ -5,6 +5,14 @@ All notable changes to LiteOps will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-11-28
+
+### Added
+- **Web SSH Remember Password (Browser-Local)**:
+  - Added an optional password field, a **Remember Password** checkbox, and a one-click **Clear** button in the Web SSH bar.
+  - Passwords are saved to browser `localStorage` (keyed by `user@host:port`) **only after SSH authentication succeeds** — never saved on failed logins, never stored on the VPS server, and auto-submitted at most once per connection to prevent accidental lockouts.
+  - Works whether the password is entered in the toolbar field or typed/pasted directly inside the terminal prompt.
+
 ## [1.0.2] - 2026-11-28
 
 ### Fixed
