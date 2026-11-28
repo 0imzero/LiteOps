@@ -17,7 +17,7 @@
         <span class="dot dot-ok pulse"></span>
         <div>
           <h1 id="login-title">LiteOps</h1>
-          <p id="login-sub" class="muted mono">Lightweight Linux VPS Console</p>
+          <p id="login-sub" class="muted">Lightweight Linux VPS Console</p>
         </div>
       </div>
       <div id="login-demo-hint" class="demo-hint hidden"></div>
@@ -27,7 +27,7 @@
         <div id="login-error" class="form-error hidden"></div>
         <button id="login-submit" type="submit" class="btn btn-primary btn-block">登录</button>
       </form>
-      <p id="login-foot" class="login-foot muted mono">LiteOps</p>
+      <p id="login-foot" class="login-foot muted tnum">LiteOps</p>
     </div>
   </div>
 
@@ -37,9 +37,9 @@
       <div class="topbar-left">
         <span id="conn-dot" class="dot dot-ok pulse" title="在线"></span>
         <span id="brand-title" class="brand-title">LiteOps</span>
-        <span id="top-host" class="badge mono">--</span>
-        <span id="top-uptime" class="muted mono hide-sm">--</span>
-        <span id="top-ip" class="muted mono hide-md">--</span>
+        <span id="top-host" class="badge tnum">--</span>
+        <span id="top-uptime" class="muted tnum hide-sm">--</span>
+        <span id="top-ip" class="muted tnum hide-md">--</span>
         <span id="top-demo-badge" class="badge badge-accent hidden">DEMO</span>
       </div>
       <div class="topbar-right">
@@ -110,31 +110,31 @@
         <section id="tab-overview" class="tab-panel">
           <div class="kpi-grid">
             <div class="panel kpi-card">
-              <div class="kpi-head"><span>CPU</span><span id="ov-bbr" class="badge badge-ok mono">bbr</span></div>
-              <div class="kpi-val mono" id="ov-cpu">--%</div>
+              <div class="kpi-head"><span>CPU</span><span id="ov-bbr" class="badge badge-ok tnum">bbr</span></div>
+              <div class="kpi-val tnum" id="ov-cpu">--%</div>
               <div class="bar"><div id="ov-cpu-bar" class="bar-fill"></div></div>
-              <div class="kpi-sub mono" id="ov-cpu-sub">steal --% · iowait --% · load --</div>
+              <div class="kpi-sub tnum" id="ov-cpu-sub">steal --% · iowait --% · load --</div>
             </div>
             <div class="panel kpi-card">
-              <div class="kpi-head"><span>内存</span><span id="ov-mem-pct" class="muted mono">--%</span></div>
-              <div class="kpi-val mono" id="ov-mem">-- MiB</div>
+              <div class="kpi-head"><span>内存</span><span id="ov-mem-pct" class="muted tnum">--%</span></div>
+              <div class="kpi-val tnum" id="ov-mem">-- MiB</div>
               <div class="bar"><div id="ov-mem-bar" class="bar-fill"></div></div>
-              <div class="kpi-sub mono" id="ov-mem-sub">可用 -- MiB · Swap --</div>
+              <div class="kpi-sub tnum" id="ov-mem-sub">可用 -- MiB · Swap --</div>
             </div>
             <div class="panel kpi-card">
-              <div class="kpi-head"><span>磁盘</span><span id="ov-cert-pill" class="badge mono">证书 --</span></div>
-              <div class="kpi-val mono" id="ov-disk">-- GB</div>
+              <div class="kpi-head"><span>磁盘</span><span id="ov-cert-pill" class="badge tnum">证书 --</span></div>
+              <div class="kpi-val tnum" id="ov-disk">-- GB</div>
               <div class="bar"><div id="ov-disk-bar" class="bar-fill"></div></div>
-              <div class="kpi-sub mono" id="ov-disk-sub">剩余 -- GB · inode --%</div>
+              <div class="kpi-sub tnum" id="ov-disk-sub">剩余 -- GB · inode --%</div>
             </div>
             <div class="panel kpi-card">
-              <div class="kpi-head"><span>实时网速</span><span id="ov-iface" class="muted mono">eth0</span></div>
-              <div class="net-rates mono">
+              <div class="kpi-head"><span>实时网速</span><span id="ov-iface" class="muted tnum">eth0</span></div>
+              <div class="net-rates tnum">
                 <span>↓ <strong id="ov-rx">--</strong></span>
                 <span>↑ <strong id="ov-tx">--</strong></span>
               </div>
               <div id="ov-net-spark" class="sparkline"></div>
-              <div class="kpi-sub mono" id="ov-net-total">累计 ↓ -- GB · ↑ -- GB</div>
+              <div class="kpi-sub tnum" id="ov-net-total">累计 ↓ -- GB · ↑ -- GB</div>
             </div>
           </div>
 
@@ -152,7 +152,7 @@
                 <div class="panel-head">
                   <div class="btn-row">
                     <h2>24 小时趋势</h2>
-                    <span id="ov-chart-stat" class="muted mono"></span>
+                    <span id="ov-chart-stat" class="muted tnum"></span>
                   </div>
                   <div class="btn-row">
                     <div class="seg-group" id="ov-chart-seg">
@@ -237,7 +237,7 @@
             <div class="col-7 panel">
               <div class="panel-head">
                 <h2>分时段流量</h2>
-                <span id="abuse-chart-meta" class="muted mono"></span>
+                <span id="abuse-chart-meta" class="muted tnum"></span>
               </div>
               <div id="abuse-traffic-chart" class="chart-box"></div>
             </div>
@@ -270,7 +270,7 @@
           <div class="panel">
             <div class="panel-head">
               <h2>入站节点统计</h2>
-              <span id="inbounds-summary" class="muted mono"></span>
+              <span id="inbounds-summary" class="muted tnum"></span>
             </div>
             <div id="inbounds-table"></div>
           </div>
@@ -527,7 +527,7 @@
         <a id="sp-xui-link" class="btn btn-ghost btn-sm sp-foot-btn hidden" href="#" target="_blank" rel="noopener noreferrer">3X-UI 面板 ↗</a>
         <button id="btn-logout-pop" type="button" class="btn btn-danger btn-sm sp-foot-btn">退出登录</button>
       </div>
-      <div class="sp-version muted mono">
+      <div class="sp-version muted tnum">
         <a id="sp-version" class="sp-version-link" href="https://github.com/0imzero/LiteOps" target="_blank" rel="noopener noreferrer" title="访问 LiteOps GitHub 仓库">
           <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59 0.4 0.07 0.55-0.17 0.55-0.38 0-0.19-0.01-0.82-0.01-1.49-2.01 0.37-2.53-0.49-2.69-0.94-0.09-0.23-0.48-0.94-0.82-1.13-0.28-0.15-0.68-0.52-0.01-0.53 0.63-0.01 1.08 0.58 1.23 0.82 0.72 1.21 1.87 0.87 2.33 0.66 0.07-0.52 0.28-0.87 0.51-1.07-1.78-0.2-3.64-0.89-3.64-3.95 0-0.87 0.31-1.59 0.82-2.15-0.08-0.2-0.36-1.02 0.08-2.12 0 0 0.67-0.21 2.2 0.82 0.64-0.18 1.32-0.27 2-0.27 0.68 0 1.36 0.09 2 0.27 1.53-1.04 2.2-0.82 2.2-0.82 0.44 1.1 0.16 1.92 0.08 2.12 0.51 0.56 0.82 1.27 0.82 2.15 0 3.07-1.87 3.75-3.65 3.95 0.29 0.25 0.54 0.73 0.54 1.48 0 1.07-0.01 1.93-0.01 2.2 0 0.21 0.15 0.46 0.55 0.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
           <span id="sp-version-text">LiteOps</span>

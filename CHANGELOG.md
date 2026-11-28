@@ -5,6 +5,14 @@ All notable changes to LiteOps will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.2] - 2026-11-28
+
+### Fixed
+- **Global Typography & Windows CJK Font Consistency**:
+  - Removed `ui-monospace` from `--font-mono` and SVG chart labels in `charts.js`, fixing the Chrome/Edge on Chinese Windows issue where `ui-monospace` fell back to jagged serif `NSimSun` (新宋体) on numbers, pills, and mixed Chinese text.
+  - Updated `--font-mono` to `"Cascadia Mono", "JetBrains Mono", "SFMono-Regular", Consolas, Menlo, Monaco, "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", monospace` so code, logs, and terminal output use crisp sans-mono with clean CJK fallback.
+  - Standardized UI chrome, KPI cards, sidebar pills, file bookmark chips, system info cards, service/process/user/security tables, and chart labels onto `--font-sans` with `font-variant-numeric: tabular-nums` (`.tnum`), reserving `.mono` strictly for code, logs, paths, commands, URLs, and terminal screens.
+
 ## [1.3.1] - 2026-11-28
 
 ### Fixed

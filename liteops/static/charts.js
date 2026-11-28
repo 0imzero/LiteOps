@@ -102,7 +102,7 @@
       const val = (maxV * (4 - i)) / 4;
       const y = padT + (plotH * i) / 4;
       grids += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="var(--border)" stroke-dasharray="${i === 4 ? "" : "3,3"}"/>`;
-      grids += `<text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="var(--muted)" font-size="11" font-family="ui-monospace,monospace">${val.toFixed(val >= 100 || Number.isInteger(val) ? 0 : 1)}${unit}</text>`;
+      grids += `<text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="var(--muted)" font-size="11" font-family="var(--font-sans)" style="font-variant-numeric:tabular-nums">${val.toFixed(val >= 100 || Number.isInteger(val) ? 0 : 1)}${unit}</text>`;
     }
 
     const tickCnt = w > 520 ? 5 : 3;
@@ -112,7 +112,7 @@
       const x = xOf(ts);
       const anchor = i === 0 ? "start" : i === tickCnt ? "end" : "middle";
       const lbl = spanT <= 90000 ? fmtTs(ts, "time") : fmtTs(ts, "full");
-      xTicks += `<text x="${x.toFixed(1)}" y="${h - 6}" text-anchor="${anchor}" fill="var(--muted)" font-size="11" font-family="ui-monospace,monospace">${lbl}</text>`;
+      xTicks += `<text x="${x.toFixed(1)}" y="${h - 6}" text-anchor="${anchor}" fill="var(--muted)" font-size="11" font-family="var(--font-sans)" style="font-variant-numeric:tabular-nums">${lbl}</text>`;
     }
 
     const uid = "lg_" + Math.random().toString(36).slice(2, 8);
@@ -221,7 +221,7 @@
         const val = (maxV * (3 - i)) / 3;
         const y = padT + (plotH * i) / 3;
         grids += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="var(--border)" stroke-dasharray="${i === 3 ? "" : "3,3"}"/>`;
-        grids += `<text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="var(--muted)" font-size="11" font-family="ui-monospace,monospace">${fmtBytes(val)}</text>`;
+        grids += `<text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="var(--muted)" font-size="11" font-family="var(--font-sans)" style="font-variant-numeric:tabular-nums">${fmtBytes(val)}</text>`;
       }
 
       const n = buckets.length;
@@ -256,7 +256,7 @@
 
         if (i % labelEvery === 0 || i === n - 1) {
           const anchor = i === 0 ? "start" : i === n - 1 ? "end" : "middle";
-          xTicks += `<text x="${cx.toFixed(1)}" y="${h - 6}" text-anchor="${anchor}" fill="var(--muted)" font-size="11" font-family="ui-monospace,monospace">${fmtTs(b.bucket_ts, tsMode)}</text>`;
+          xTicks += `<text x="${cx.toFixed(1)}" y="${h - 6}" text-anchor="${anchor}" fill="var(--muted)" font-size="11" font-family="var(--font-sans)" style="font-variant-numeric:tabular-nums">${fmtTs(b.bucket_ts, tsMode)}</text>`;
         }
       });
 
@@ -384,7 +384,7 @@
       <svg viewBox="0 0 156 156" width="156" height="156" class="donut-svg">
         <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--surface-alt)" stroke-width="18"/>
         ${ringHtml}
-        <text id="donut-center-val" x="${cx}" y="${cy - 2}" text-anchor="middle" fill="var(--text)" font-size="14" font-weight="700" font-family="ui-monospace,monospace">${fmtBytes(totalAll)}</text>
+        <text id="donut-center-val" x="${cx}" y="${cy - 2}" text-anchor="middle" fill="var(--text)" font-size="14" font-weight="700" font-family="var(--font-sans)" style="font-variant-numeric:tabular-nums">${fmtBytes(totalAll)}</text>
         <text id="donut-center-lbl" x="${cx}" y="${cy + 14}" text-anchor="middle" fill="var(--muted)" font-size="10.5">本月合计</text>
       </svg>
       <div class="donut-list">${listHtml}</div>

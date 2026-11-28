@@ -559,7 +559,7 @@
       if ($("top-ip")) $("top-ip").textContent = d.public_hint || "";
 
       $("ov-bbr").textContent = d.bbr || "--";
-      $("ov-bbr").className = "badge mono " + (d.bbr === "bbr" ? "badge-ok" : "badge-warn");
+      $("ov-bbr").className = "badge tnum " + (d.bbr === "bbr" ? "badge-ok" : "badge-warn");
       $("ov-cpu").textContent = d.cpu.total_pct.toFixed(1) + "%";
       const cBar = $("ov-cpu-bar");
       cBar.style.width = Math.min(100, d.cpu.total_pct) + "%";
@@ -606,9 +606,9 @@
           const stCls = !s.installed ? "badge" : s.active ? "badge badge-ok" : "badge badge-err";
           const stTxt = !s.installed ? "未装" : s.active ? "正常" : s.state;
           return `<div class="svc-pill">
-            <div class="svc-pill-top"><span class="mono">${esc(s.name)}</span><span class="${stCls}">${esc(stTxt)}</span></div>
-            <div class="muted mono">${s.rss_mb} MiB · PID ${s.pid || "-"}</div>
-            <div class="muted">${s.uptime_sec ? fmtUptime(s.uptime_sec) : esc(s.mode)}</div>
+            <div class="svc-pill-top"><span>${esc(s.name)}</span><span class="${stCls}">${esc(stTxt)}</span></div>
+            <div class="muted tnum">${s.rss_mb} MiB · PID ${s.pid || "-"}</div>
+            <div class="muted tnum">${s.uptime_sec ? fmtUptime(s.uptime_sec) : esc(s.mode)}</div>
           </div>`;
         })
         .join("");
@@ -621,11 +621,11 @@
             const stCls = !s.installed ? "badge" : s.active ? "badge badge-ok" : "badge badge-err";
             const stTxt = !s.installed ? "未安装" : s.active ? "active" : s.state;
             return `<tr>
-              <td class="mono"><strong>${esc(s.name)}</strong></td>
+              <td><strong>${esc(s.name)}</strong></td>
               <td><span class="${stCls}">${esc(stTxt)}</span></td>
-              <td class="num mono">${s.pid || "-"}</td>
-              <td class="num mono">${s.rss_mb} MiB</td>
-              <td class="mono">${s.uptime_sec ? fmtUptime(s.uptime_sec) : "--"}</td>
+              <td class="num tnum">${s.pid || "-"}</td>
+              <td class="num tnum">${s.rss_mb} MiB</td>
+              <td class="tnum">${s.uptime_sec ? fmtUptime(s.uptime_sec) : "--"}</td>
               <td class="muted">${esc(s.note || "")}</td>
               <td><div class="btn-row">
                 ${s.installed ? `<button class="btn btn-ghost btn-xs" data-svc-log="${esc(s.name)}">日志</button>` : ""}
@@ -711,8 +711,8 @@
           const totalTxt = u.total_bytes > 0 ? ` / ${fmtBytes(u.total_bytes)} (${u.used_pct}%)` : "";
           return `<div>
             <div class="kv-row" style="border:none;padding:2px 0">
-              <span><strong>${esc(u.label)}</strong> <span class="muted mono">${esc(u.email)}</span> ${abTag}</span>
-              <span class="mono">${fmtBytes(u.used_bytes)}${totalTxt}</span>
+              <span><strong>${esc(u.label)}</strong> <span class="muted">${esc(u.email)}</span> ${abTag}</span>
+              <span class="tnum">${fmtBytes(u.used_bytes)}${totalTxt}</span>
             </div>
             <div class="bar"><div class="bar-fill ${barCls}" style="width:${Math.min(100, u.used_pct)}%"></div></div>
           </div>`;
@@ -723,8 +723,8 @@
         .map((u) => {
           const barCls = u.used_pct > 95 ? "err" : u.used_pct > 80 ? "warn" : "ok";
           const ipBadge = u.limit_ip > 0
-            ? `<span class="badge ${u.online_ip_count >= u.limit_ip ? "badge-warn" : "badge-ok"} mono">活跃IP ${u.online_ip_count}/${u.limit_ip}</span>`
-            : `<span class="badge badge-ok mono">活跃IP ${u.online_ip_count}</span>`;
+            ? `<span class="badge ${u.online_ip_count >= u.limit_ip ? "badge-warn" : "badge-ok"} tnum">活跃IP ${u.online_ip_count}/${u.limit_ip}</span>`
+            : `<span class="badge badge-ok tnum">活跃IP ${u.online_ip_count}</span>`;
           const syncBadge = u.has_inc_check
             ? u.header_synced
               ? `<span class="badge badge-ok">已同步</span>`
@@ -735,7 +735,7 @@
                 .map((x) => {
                   const ipShow = state.maskIp ? x.ip_masked : (x.ip || x.ip_masked);
                   const loc = x.location ? ` · ${x.location}` : "";
-                  return `<span class="badge ${x.recent ? "badge-ok" : ""} mono" title="最后活跃 ${fmtTime(x.last_seen)} · ${esc(x.isp || "")}">${esc(ipShow + loc)}</span>`;
+                  return `<span class="badge ${x.recent ? "badge-ok" : ""} tnum" title="最后活跃 ${fmtTime(x.last_seen)} · ${esc(x.isp || "")}">${esc(ipShow + loc)}</span>`;
                 })
                 .join("")}</div>`
             : `<span class="muted">暂无在线 IP</span>`;
@@ -744,20 +744,20 @@
             <div class="user-card-head">
               <div>
                 <h3>${esc(u.label)}</h3>
-                <div class="muted mono">${esc(u.email)}</div>
+                <div class="muted">${esc(u.email)}</div>
               </div>
               <div class="btn-row">${ipBadge}${syncBadge}</div>
             </div>
             <div>
               <div class="kv-row" style="border:none;padding:2px 0">
                 <span class="muted">本月已用 / 总额</span>
-                <strong class="mono">${fmtBytes(u.used_bytes)}${u.total_bytes > 0 ? ` / ${fmtBytes(u.total_bytes)}` : " / 不限"}</strong>
+                <strong class="tnum">${fmtBytes(u.used_bytes)}${u.total_bytes > 0 ? ` / ${fmtBytes(u.total_bytes)}` : " / 不限"}</strong>
               </div>
               <div class="bar"><div class="bar-fill ${barCls}" style="width:${Math.min(100, u.used_pct)}%"></div></div>
-              <div class="kpi-sub mono">↑ ${fmtBytes(u.upload_bytes)} · ↓ ${fmtBytes(u.download_bytes)}${u.total_bytes > 0 ? ` · ${u.used_pct}%` : ""}</div>
+              <div class="kpi-sub tnum">↑ ${fmtBytes(u.upload_bytes)} · ↓ ${fmtBytes(u.download_bytes)}${u.total_bytes > 0 ? ` · ${u.used_pct}%` : ""}</div>
             </div>
             <div class="kv-list">
-              <div class="kv-row"><span class="kv-k">重置日 / 到期</span><span class="kv-v mono">每月 ${u.reset_day} 日 (剩 ${u.days_to_reset} 天)${u.days_to_expire != null ? ` · 到期剩 ${u.days_to_expire} 天` : ""}</span></div>
+              <div class="kv-row"><span class="kv-k">重置日 / 到期</span><span class="kv-v tnum">每月 ${u.reset_day} 日 (剩 ${u.days_to_reset} 天)${u.days_to_expire != null ? ` · 到期剩 ${u.days_to_expire} 天` : ""}</span></div>
             </div>
             ${ipHtml}
             ${u.sub_url ? `
@@ -779,13 +779,13 @@
         <tbody>${inbounds
           .map(
             (ib) => `<tr>
-            <td class="mono"><strong>${esc(ib.remark)}</strong></td>
-            <td class="mono">${esc(ib.protocol)}</td>
-            <td class="num mono">${ib.port}</td>
+            <td><strong>${esc(ib.remark)}</strong></td>
+            <td class="tnum">${esc(ib.protocol)}</td>
+            <td class="num tnum">${ib.port}</td>
             <td><span class="badge ${ib.enable ? "badge-ok" : "badge-err"}">${ib.enable ? "启用" : "停用"}</span></td>
-            <td class="num mono">${fmtBytes(ib.up)}</td>
-            <td class="num mono">${fmtBytes(ib.down)}</td>
-            <td class="num mono"><strong>${fmtBytes(ib.up + ib.down)}</strong></td>
+            <td class="num tnum">${fmtBytes(ib.up)}</td>
+            <td class="num tnum">${fmtBytes(ib.down)}</td>
+            <td class="num tnum"><strong>${fmtBytes(ib.up + ib.down)}</strong></td>
           </tr>`
           )
           .join("")}</tbody>
@@ -856,7 +856,7 @@
             : `24h 独立 IP ${u.unique_ips_24h} 个 · 跨地区 ${u.unique_regions_24h} 省/${u.unique_cities_24h} 市 · 24h 流量 ${fmtBytes(u.bytes_24h)}`;
           return `<div class="abuse-card ${u.risk_level}">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-              <strong>${esc(labels[u.email] || u.email)} <span class="muted mono">${esc(u.email)}</span></strong>
+              <strong>${esc(labels[u.email] || u.email)} <span class="muted">${esc(u.email)}</span></strong>
               ${badge}
             </div>
             <div class="muted">${esc(reasonTxt)}</div>
@@ -876,19 +876,19 @@
               .map((r) => {
                 const ipShow = state.maskIp ? maskIpStr(r.ip) : r.ip;
                 const concBadge = r.max_concurrent >= 2
-                  ? `<span class="badge badge-warn mono">${r.max_concurrent} 并发</span>`
-                  : `<span class="badge mono">${r.max_concurrent || 1}</span>`;
+                  ? `<span class="badge badge-warn tnum">${r.max_concurrent} 并发</span>`
+                  : `<span class="badge tnum">${r.max_concurrent || 1}</span>`;
                 return `<tr>
-                  <td class="mono"><strong>${esc(r.email)}</strong></td>
-                  <td class="mono">${esc(ipShow)}</td>
+                  <td><strong>${esc(r.email)}</strong></td>
+                  <td class="tnum">${esc(ipShow)}</td>
                   <td>${esc(r.location || "--")}</td>
                   <td class="muted">${esc(r.isp || "--")}</td>
-                  <td class="num mono">${fmtBytes(r.up_bytes)}</td>
-                  <td class="num mono">${fmtBytes(r.down_bytes)}</td>
-                  <td class="num mono"><strong>${fmtBytes(r.total_bytes)}</strong></td>
-                  <td class="num mono">${r.hit_count} 分</td>
+                  <td class="num tnum">${fmtBytes(r.up_bytes)}</td>
+                  <td class="num tnum">${fmtBytes(r.down_bytes)}</td>
+                  <td class="num tnum"><strong>${fmtBytes(r.total_bytes)}</strong></td>
+                  <td class="num tnum">${r.hit_count} 分</td>
                   <td class="num">${concBadge}</td>
-                  <td class="mono muted">${fmtTime(r.first_seen).slice(5, 16)} ~ ${fmtTime(r.last_seen).slice(5, 16)}</td>
+                  <td class="tnum muted">${fmtTime(r.first_seen).slice(5, 16)} ~ ${fmtTime(r.last_seen).slice(5, 16)}</td>
                 </tr>`;
               })
               .join("")
@@ -953,8 +953,8 @@
       setNavPill("nav-badge-warp", w.gemini_cc || (w.warp === "on" ? "ON" : "ERR"), okAll ? "ok" : "err");
 
       const gBadge = w.gemini_ok
-        ? `<span class="badge badge-ok mono">Gemini: ${esc(w.gemini_cc)} (可用)</span>`
-        : `<span class="badge badge-err mono">Gemini: ${esc(w.gemini_cc || "异常")}</span>`;
+        ? `<span class="badge badge-ok tnum">Gemini: ${esc(w.gemini_cc)} (可用)</span>`
+        : `<span class="badge badge-err tnum">Gemini: ${esc(w.gemini_cc || "异常")}</span>`;
       const irBadge = w.iron_rule_1_ok
         ? `<span class="badge badge-ok">双栈 IPv6 正常</span>`
         : `<span class="badge badge-err">双栈 IPv6 异常</span>`;
@@ -962,11 +962,11 @@
       const html = `
         ${w.probe_gemini !== false ? `<div class="kv-row"><span class="kv-k">地区解锁状态</span><span class="kv-v">${gBadge}</span></div>` : ""}
         <div class="kv-row"><span class="kv-k">双栈状态</span><span class="kv-v">${irBadge}</span></div>
-        <div class="kv-row"><span class="kv-k">当前 Endpoint</span><span class="kv-v mono">${esc(w.endpoint || "--")}</span></div>
-        <div class="kv-row"><span class="kv-k">出口 IPv6</span><span class="kv-v mono">${esc(w.ipv6_egress || "未检测到")}</span></div>
-        <div class="kv-row"><span class="kv-k">出口 IPv4</span><span class="kv-v mono">${esc(w.ipv4_egress || "--")}</span></div>
-        <div class="kv-row"><span class="kv-k">CF Trace / 握手延迟</span><span class="kv-v mono">warp=${esc(w.warp || "--")} · colo=${esc(w.colo || "--")} · loc=${esc(w.cf_loc || "--")} · ${w.socks_ms}ms</span></div>
-        <div class="kv-row"><span class="kv-k">上次探测时间</span><span class="kv-v mono">${fmtTime(w.ts)}${w.cached ? ` (缓存 ${w.cache_age_sec}s)` : ""}</span></div>
+        <div class="kv-row"><span class="kv-k">当前 Endpoint</span><span class="kv-v tnum">${esc(w.endpoint || "--")}</span></div>
+        <div class="kv-row"><span class="kv-k">出口 IPv6</span><span class="kv-v tnum">${esc(w.ipv6_egress || "未检测到")}</span></div>
+        <div class="kv-row"><span class="kv-k">出口 IPv4</span><span class="kv-v tnum">${esc(w.ipv4_egress || "--")}</span></div>
+        <div class="kv-row"><span class="kv-k">CF Trace / 握手延迟</span><span class="kv-v tnum">warp=${esc(w.warp || "--")} · colo=${esc(w.colo || "--")} · loc=${esc(w.cf_loc || "--")} · ${w.socks_ms}ms</span></div>
+        <div class="kv-row"><span class="kv-k">上次探测时间</span><span class="kv-v tnum">${fmtTime(w.ts)}${w.cached ? ` (缓存 ${w.cache_age_sec}s)` : ""}</span></div>
         ${w.probe_error ? `<div class="form-error">探测提示：${esc(w.probe_error)}</div>` : ""}
       `;
       $("ov-warp-body").innerHTML = html;
@@ -1386,35 +1386,35 @@
     const d = r.data;
     state.lastProcs = d.processes || [];
     const toolsHtml = Object.entries(d.tools || {})
-      .map(([k, v]) => `<div class="kv-row"><span class="kv-k mono">${esc(k)}</span><span class="kv-v mono">${esc(v)}</span></div>`)
+      .map(([k, v]) => `<div class="kv-row"><span class="kv-k">${esc(k)}</span><span class="kv-v tnum">${esc(v)}</span></div>`)
       .join("");
     const ifaceHtml = (d.interfaces || [])
-      .map((i) => `<div class="kv-row"><span class="kv-k mono">${esc(i.name)} (${esc(i.state)})</span><span class="kv-v mono">${esc((i.addrs || []).join(", "))}</span></div>`)
+      .map((i) => `<div class="kv-row"><span class="kv-k">${esc(i.name)} (${esc(i.state)})</span><span class="kv-v tnum">${esc((i.addrs || []).join(", "))}</span></div>`)
       .join("");
     const sysctlHtml = (d.sysctls || [])
-      .map((s) => `<div class="kv-row"><span class="kv-k mono">${esc(s.key)}</span><span class="kv-v mono">${esc(s.value)}</span></div>`)
+      .map((s) => `<div class="kv-row"><span class="kv-k">${esc(s.key)}</span><span class="kv-v tnum">${esc(s.value)}</span></div>`)
       .join("");
     const fsHtml = (d.filesystems || [])
-      .map((f) => `<div class="kv-row"><span class="kv-k mono">${esc(f.mount)} (${esc(f.fstype)})</span><span class="kv-v mono">${f.used_mb}/${f.size_mb}M (${esc(f.use_pct)})</span></div>`)
+      .map((f) => `<div class="kv-row"><span class="kv-k">${esc(f.mount)} (${esc(f.fstype)})</span><span class="kv-v tnum">${f.used_mb}/${f.size_mb}M (${esc(f.use_pct)})</span></div>`)
       .join("");
 
     $("sysinfo-grid").innerHTML = `
       <div class="panel">
         <div class="panel-head compact"><h3>硬件与系统</h3></div>
         <div class="kv-list">
-          <div class="kv-row"><span class="kv-k">主机/架构</span><span class="kv-v mono">${esc(d.hostname)} · ${esc(d.arch)}</span></div>
-          <div class="kv-row"><span class="kv-k">系统</span><span class="kv-v">${esc(d.os)}</span></div>
-          <div class="kv-row"><span class="kv-k">内核</span><span class="kv-v mono">${esc(d.kernel)}</span></div>
-          <div class="kv-row"><span class="kv-k">虚拟化/时区</span><span class="kv-v mono">${esc(d.virt)} · ${esc(d.timezone)}</span></div>
-          <div class="kv-row"><span class="kv-k">CPU</span><span class="kv-v">${esc(d.cpu_model)} (${d.cpu_cores}C ${esc(d.cpu_mhz)})</span></div>
+          <div class="kv-row"><span class="kv-k">主机/架构</span><span class="kv-v tnum">${esc(d.hostname)} · ${esc(d.arch)}</span></div>
+          <div class="kv-row"><span class="kv-k">系统</span><span class="kv-v tnum">${esc(d.os)}</span></div>
+          <div class="kv-row"><span class="kv-k">内核</span><span class="kv-v tnum">${esc(d.kernel)}</span></div>
+          <div class="kv-row"><span class="kv-k">虚拟化/时区</span><span class="kv-v tnum">${esc(d.virt)} · ${esc(d.timezone)}</span></div>
+          <div class="kv-row"><span class="kv-k">CPU</span><span class="kv-v tnum">${esc(d.cpu_model)} (${d.cpu_cores}C ${esc(d.cpu_mhz)})</span></div>
         </div>
       </div>
       <div class="panel">
         <div class="panel-head compact"><h3>网卡、DNS 与路由</h3></div>
         <div class="kv-list">
           ${ifaceHtml}
-          <div class="kv-row"><span class="kv-k">DNS</span><span class="kv-v mono">${esc((d.dns || []).join(", "))}</span></div>
-          <div class="kv-row"><span class="kv-k">默认路由</span><span class="kv-v mono">${esc((d.routes || [])[0] || "--")}</span></div>
+          <div class="kv-row"><span class="kv-k">DNS</span><span class="kv-v tnum">${esc((d.dns || []).join(", "))}</span></div>
+          <div class="kv-row"><span class="kv-k">默认路由</span><span class="kv-v tnum">${esc((d.routes || [])[0] || "--")}</span></div>
         </div>
       </div>
       <div class="panel">
@@ -1441,12 +1441,12 @@
       <tbody>${list
         .map(
           (p) => `<tr>
-          <td class="num mono">${p.pid}</td>
-          <td class="mono">${esc(p.user)}</td>
-          <td class="mono"><strong>${esc(p.comm)}</strong></td>
-          <td class="num mono">${p.cpu_pct.toFixed(1)}%</td>
-          <td class="num mono">${p.rss_mb} MiB</td>
-          <td class="mono muted">${esc(p.etime)}</td>
+          <td class="num tnum">${p.pid}</td>
+          <td>${esc(p.user)}</td>
+          <td><strong>${esc(p.comm)}</strong></td>
+          <td class="num tnum">${p.cpu_pct.toFixed(1)}%</td>
+          <td class="num tnum">${p.rss_mb} MiB</td>
+          <td class="tnum muted">${esc(p.etime)}</td>
           <td class="mono muted" style="max-width:480px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.cmd)}</td>
         </tr>`
         )
@@ -1980,10 +1980,10 @@
       if (certPill) {
         if (c.configured && c.days_left != null) {
           certPill.textContent = `SSL 剩 ${c.days_left}天`;
-          certPill.className = "badge mono " + (c.warn ? "badge-warn" : "badge-ok");
+          certPill.className = "badge tnum " + (c.warn ? "badge-warn" : "badge-ok");
         } else {
           certPill.textContent = "未配证书";
-          certPill.className = "badge mono";
+          certPill.className = "badge tnum";
         }
       }
 
@@ -1993,10 +1993,10 @@
       const ovSec = $("ov-sec-body");
       if (ovSec) {
         ovSec.innerHTML = `<div class="kv-list">
-          <div class="kv-row"><span class="kv-k">关键端口监听</span><span class="kv-v"><span class="badge ${listeningCnt === ports.length ? "badge-ok" : "badge-err"} mono">${listeningCnt}/${ports.length} 正常</span></span></div>
-          <div class="kv-row"><span class="kv-k">SSL 证书</span><span class="kv-v mono"><span class="badge ${!c.configured ? "" : c.warn ? "badge-warn" : "badge-ok"}">${c.configured && c.days_left != null ? `剩 ${c.days_left} 天` : "未配置"}</span></span></div>
-          <div class="kv-row"><span class="kv-k">fail2ban 封禁</span><span class="kv-v mono">${f2b.installed ? `当前 ${f2b.sshd_banned_now || 0} · 累计 ${f2b.sshd_banned_total || 0}` : "未安装"}</span></div>
-          <div class="kv-row"><span class="kv-k">近 24h SSH 失败尝试</span><span class="kv-v mono">${d.ssh_failed_24h || 0} 次</span></div>
+          <div class="kv-row"><span class="kv-k">关键端口监听</span><span class="kv-v"><span class="badge ${listeningCnt === ports.length ? "badge-ok" : "badge-err"} tnum">${listeningCnt}/${ports.length} 正常</span></span></div>
+          <div class="kv-row"><span class="kv-k">SSL 证书</span><span class="kv-v tnum"><span class="badge ${!c.configured ? "" : c.warn ? "badge-warn" : "badge-ok"}">${c.configured && c.days_left != null ? `剩 ${c.days_left} 天` : "未配置"}</span></span></div>
+          <div class="kv-row"><span class="kv-k">fail2ban 封禁</span><span class="kv-v tnum">${f2b.installed ? `当前 ${f2b.sshd_banned_now || 0} · 累计 ${f2b.sshd_banned_total || 0}` : "未安装"}</span></div>
+          <div class="kv-row"><span class="kv-k">近 24h SSH 失败尝试</span><span class="kv-v tnum">${d.ssh_failed_24h || 0} 次</span></div>
         </div>`;
       }
 
@@ -2005,10 +2005,10 @@
         <tbody>${ports
           .map(
             (p) => `<tr>
-            <td class="mono"><strong>${p.port}</strong></td>
-            <td class="mono">${esc(p.proto)}</td>
+            <td class="tnum"><strong>${p.port}</strong></td>
+            <td class="tnum">${esc(p.proto)}</td>
             <td><span class="badge ${p.listening ? "badge-ok" : "badge-err"}">${p.listening ? "监听中" : "未监听"}</span></td>
-            <td class="mono muted">${esc(p.process || "-")}</td>
+            <td class="muted">${esc(p.process || "-")}</td>
             <td>${esc(p.role)}<div class="muted">${esc(p.note)}</div></td>
           </tr>`
           )
@@ -2018,16 +2018,16 @@
       const cronsHtml = (d.crons || [])
         .map(
           (cr) => `<div class="kv-row">
-          <span class="kv-k mono">${esc(cr.name)} <span class="badge ${cr.exists ? "badge-ok" : "badge-err"}">${esc(cr.schedule || "无")}</span></span>
+          <span class="kv-k tnum">${esc(cr.name)} <span class="badge ${cr.exists ? "badge-ok" : "badge-err"}">${esc(cr.schedule || "无")}</span></span>
           <span class="kv-v muted">${esc(cr.desc)}</span>
         </div>`
         )
         .join("");
       $("sec-meta").innerHTML = `<div class="kv-list">
-        <div class="kv-row"><span class="kv-k">SSL 证书有效期</span><span class="kv-v mono"><span class="badge ${!c.configured ? "" : c.warn ? "badge-warn" : "badge-ok"}">${c.configured && c.days_left != null ? `剩 ${c.days_left} 天 (${c.hours_left}h)` : "未配置"}</span> ${c.short_lived ? "短期证书" : ""}</span></div>
-        <div class="kv-row"><span class="kv-k">证书到期时间</span><span class="kv-v mono">${esc(c.not_after || "--")}</span></div>
-        <div class="kv-row"><span class="kv-k">fail2ban (sshd)</span><span class="kv-v mono">${f2b.installed ? `当前封禁 ${f2b.sshd_banned_now} · 累计 ${f2b.sshd_banned_total}` : "未安装"}</span></div>
-        <div class="kv-row"><span class="kv-k">近 24h SSH 失败尝试</span><span class="kv-v mono">${d.ssh_failed_24h || 0} 次</span></div>
+        <div class="kv-row"><span class="kv-k">SSL 证书有效期</span><span class="kv-v tnum"><span class="badge ${!c.configured ? "" : c.warn ? "badge-warn" : "badge-ok"}">${c.configured && c.days_left != null ? `剩 ${c.days_left} 天 (${c.hours_left}h)` : "未配置"}</span> ${c.short_lived ? "短期证书" : ""}</span></div>
+        <div class="kv-row"><span class="kv-k">证书到期时间</span><span class="kv-v tnum">${esc(c.not_after || "--")}</span></div>
+        <div class="kv-row"><span class="kv-k">fail2ban (sshd)</span><span class="kv-v tnum">${f2b.installed ? `当前封禁 ${f2b.sshd_banned_now} · 累计 ${f2b.sshd_banned_total}` : "未安装"}</span></div>
+        <div class="kv-row"><span class="kv-k">近 24h SSH 失败尝试</span><span class="kv-v tnum">${d.ssh_failed_24h || 0} 次</span></div>
         ${cronsHtml}
       </div>`;
       renderGlobalAlerts();
@@ -2043,10 +2043,10 @@
       <tbody>${logs
         .map(
           (x) => `<tr>
-          <td class="mono muted">${fmtTime(x.ts)}</td>
-          <td class="mono">${esc(x.ip)}</td>
-          <td class="mono">${esc(x.action)}</td>
-          <td class="mono">${esc(x.target)}</td>
+          <td class="tnum muted">${fmtTime(x.ts)}</td>
+          <td class="tnum">${esc(x.ip)}</td>
+          <td>${esc(x.action)}</td>
+          <td class="tnum">${esc(x.target)}</td>
           <td><span class="badge ${x.ok ? "badge-ok" : "badge-err"}">${x.ok ? "成功" : "失败"}</span></td>
           <td class="muted">${esc(x.detail)}</td>
         </tr>`

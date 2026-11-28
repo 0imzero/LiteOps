@@ -19,8 +19,8 @@
   --term-cursor-bg: #3b82f6;
   --term-cursor-fg: #0f1419;
   --radius: 8px;
-  --font-sans: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Consolas, monospace;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --font-mono: "Cascadia Mono", "JetBrains Mono", "SFMono-Regular", Consolas, Menlo, Monaco, "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", monospace;
 }
 
 [data-theme="light"] {
@@ -46,7 +46,7 @@
 }
 
 * { box-sizing: border-box; }
-html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--font-sans); font-size: 13.5px; line-height: 1.48; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--font-sans); font-size: 13.5px; line-height: 1.48; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
 h1, h2, h3 { margin: 0; font-weight: 600; color: var(--text); }
@@ -86,7 +86,7 @@ code { font-family: var(--font-mono); font-size: 12px; background: var(--surface
 .nav-item { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 10px; border-radius: 6px; color: var(--muted); font-size: 13px; font-weight: 500; text-decoration: none !important; transition: background 0.14s ease, color 0.14s ease; }
 .nav-item:hover { background: var(--surface-alt); color: var(--text); }
 .nav-item.active { background: var(--accent-bg); color: var(--accent); }
-.nav-pill { font-size: 11px; font-family: var(--font-mono); padding: 1px 6px; border-radius: 99px; display: none; }
+.nav-pill { font-size: 11px; font-variant-numeric: tabular-nums; font-weight: 500; padding: 1px 6px; border-radius: 99px; display: none; }
 .nav-pill.show { display: inline-block; }
 .nav-pill.ok { background: var(--ok-bg); color: var(--ok); }
 .nav-pill.warn { background: var(--warn-bg); color: var(--warn); }
@@ -225,7 +225,7 @@ button, input, select, textarea { font-family: var(--font-sans); }
 .kv-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 5px 0; border-bottom: 1px dashed var(--border); font-size: 12.5px; }
 .kv-row:last-child { border-bottom: none; }
 .kv-k { color: var(--muted); flex-shrink: 0; }
-.kv-v { text-align: right; word-break: break-all; }
+.kv-v { text-align: right; overflow-wrap: anywhere; word-break: normal; }
 
 /* Users & Abuse */
 .users-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-bottom: 12px; }
@@ -265,7 +265,7 @@ table.tbl tr:hover td { background: var(--surface-alt); }
 /* Hierarchical IDE File Tree Workspace */
 .subtabs-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
 .chip-row { display: flex; flex-wrap: wrap; gap: 5px; }
-.chip { background: var(--surface); border: 1px solid var(--border); color: var(--muted); padding: 4px 8px; border-radius: 5px; cursor: pointer; font-size: 11.5px; font-family: var(--font-mono); transition: border-color 0.14s ease, color 0.14s ease; }
+.chip { background: var(--surface); border: 1px solid var(--border); color: var(--muted); padding: 4px 8px; border-radius: 5px; cursor: pointer; font-size: 11.5px; font-variant-numeric: tabular-nums; transition: border-color 0.14s ease, color 0.14s ease; }
 .chip:hover, .chip.active { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); }
 
 .file-ide { display: grid; grid-template-columns: 270px minmax(360px, 0.95fr) minmax(380px, 1.15fr); gap: 12px; height: calc(100vh - 134px); min-height: 520px; }
