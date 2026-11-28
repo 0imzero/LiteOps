@@ -14,6 +14,10 @@
   --warn-bg: rgba(245, 158, 11, 0.15);
   --err-bg: rgba(239, 68, 68, 0.15);
   --accent-bg: rgba(59, 130, 246, 0.15);
+  --term-bg: #0c1117;
+  --term-fg: #e6edf3;
+  --term-cursor-bg: #3b82f6;
+  --term-cursor-fg: #0f1419;
   --radius: 8px;
   --font-sans: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Consolas, monospace;
@@ -35,6 +39,10 @@
   --warn-bg: rgba(217, 119, 6, 0.12);
   --err-bg: rgba(220, 38, 38, 0.12);
   --accent-bg: rgba(37, 99, 235, 0.1);
+  --term-bg: #f8fafc;
+  --term-fg: #1f2937;
+  --term-cursor-bg: #2563eb;
+  --term-cursor-fg: #ffffff;
 }
 
 * { box-sizing: border-box; }
@@ -293,9 +301,9 @@ table.tbl tr:hover td { background: var(--surface-alt); }
 .ssh-inputs { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .ssh-lbl { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); }
 .ssh-cmdbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 2px 0; }
-.ssh-term-box { flex: 1; min-height: 0; background: #0a0e14; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; position: relative; }
+.ssh-term-box { flex: 1; min-height: 0; background: var(--term-bg); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; position: relative; transition: background 0.18s ease, border-color 0.18s ease; }
 .miniterm-root { width: 100%; height: 100%; overflow: auto; padding: 10px 12px; outline: none; cursor: text; position: relative; }
-.miniterm-screen { margin: 0; font-size: 13px; line-height: 1.38; color: #e6edf3; white-space: pre; min-height: 100%; }
+.miniterm-screen { margin: 0; font-size: 13px; line-height: 1.38; color: var(--term-fg); white-space: pre; min-height: 100%; }
 .miniterm-ime { position: fixed; left: -9999px; top: 0; width: 1px; height: 1px; opacity: 0; }
 
 /* Charts & Interactive Tooltip & Donut */

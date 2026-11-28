@@ -2,13 +2,30 @@
 (function (global) {
   "use strict";
 
-  const ANSI16 = [
+  const ANSI16_DARK = [
     "#1e2630", "#ef4444", "#10b981", "#f59e0b", "#3b82f6", "#a855f7", "#06b6d4", "#d1d5db",
     "#64748b", "#f87171", "#34d399", "#fbbf24", "#60a5fa", "#c084fc", "#22d3ee", "#f8fafc",
   ];
+  const ANSI16_LIGHT = [
+    "#1f2937", "#dc2626", "#047857", "#b45309", "#1d4ed8", "#7c3aed", "#0e7490", "#4b5563",
+    "#6b7280", "#b91c1c", "#059669", "#d97706", "#2563eb", "#6d28d9", "#0891b2", "#111827",
+  ];
+
+  function isLightTheme() {
+    return document.documentElement.getAttribute("data-theme") === "light";
+  }
+
+  function resolveColor(val) {
+    if (!val) return "";
+    if (typeof val === "number") {
+      const pal = isLightTheme() ? ANSI16_LIGHT : ANSI16_DARK;
+      return pal[val] || "";
+    }
+    return val;
+  }
 
   function color256(n) {
-    if (n < 16) return ANSI16[n] || "#e6edf3";
+    if (n < 16) return n;
     if (n < 232) {
       const idx = n - 16;
       const r = Math.floor(idx / 36) * 51;
@@ -301,12 +318,12 @@
         else if (p === 22) { this.bold = false; this.dim = false; }
         else if (p === 24) this.ul = false;
         else if (p === 27) this.inv = false;
-        else if (p >= 30 && p <= 37) this.fg = ANSI16[p - 30];
+        else if (p >= 30 && p <= 37) this.fg = p - 30;
         else if (p === 39) this.fg = "";
-        else if (p >= 40 && p <= 47) this.bg = ANSI16[p - 40];
+        else if (p >= 40 && p <= 47) this.bg = p - 40;
         else if (p === 49) this.bg = "";
-        else if (p >= 90 && p <= 97) this.fg = ANSI16[p - 90 + 8];
-        else if (p >= 100 && p <= 107) this.bg = ANSI16[p - 100 + 8];
+        else if (p >= 90 && p <= 97) this.fg = p - 90 + 8;
+        else if (p >= 100 && p <= 107) this.bg = p - 100 + 8;
         else if (p === 38 && params[i + 1] === 5 && params[i + 2] != null) {
           this.fg = color256(params[i + 2]);
           i += 2;
@@ -470,11 +487,13 @@
       for (let c = 0; c <= end; c++) {
         const cell = row[c] || this._blankCell();
         const isCur = c === cursorCol;
-        let fg = cell.inv ? (cell.bg || "#0f1419") : cell.fg;
-        let bg = cell.inv ? (cell.fg || "#e6edf3") : cell.bg;
+        const cFg = resolveColor(cell.fg);
+        const cBg = resolveColor(cell.bg);
+        let fg = cell.inv ? (cBg || "var(--term-bg)") : cFg;
+        let bg = cell.inv ? (cFg || "var(--term-fg)") : cBg;
         if (isCur) {
-          fg = "#0f1419";
-          bg = "#3b82f6";
+          fg = "var(--term-cursor-fg)";
+          bg = "var(--term-cursor-bg)";
         }
         let st = "";
         if (fg) st += `color:${fg};`;
@@ -492,6 +511,10 @@
       }
       if (openStyle) out += "</span>";
       return out;
+    }
+
+    refreshTheme() {
+      this._scheduleRender();
     }
 
     _scheduleRender() {

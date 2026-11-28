@@ -2,14 +2,14 @@
 
 **English** | [简体中文](./README.md)
 
-[![Version](https://img.shields.io/badge/version-1.0.1-blue.svg)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.0.2-blue.svg)](./CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.10%2B%20stdlib-3776AB.svg)](https://www.python.org/)
 [![Dependencies](https://img.shields.io/badge/runtime%20deps-0-brightgreen.svg)](#tech-stack)
 
-A lightweight web ops console built for low-memory Linux VPSes (1 vCPU / 512 MB – 2 GB RAM).
+A lightweight web ops console for low-memory self-hosted proxy VPSes (1 vCPU / 512 MB – 2 GB RAM) running **3X-UI, Clash subscriptions, and Wireproxy/WARP for Google/Gemini region unlock** — while also working standalone on any general Linux VPS.
 
-The backend uses only the Python 3 standard library, and the frontend is plain HTML/CSS/JS with zero build step and zero external CDN requests. It runs at ~25 MB RSS under strict `systemd` cgroup v2 memory caps and binds strictly to `127.0.0.1` behind your existing Nginx or Caddy HTTPS reverse proxy.
+Built purely with the Python 3 standard library and vanilla HTML/CSS/JS (zero third-party runtime packages, zero build step, zero external CDNs). Runs at ~20–25 MB RSS under `systemd` cgroup v2 caps and binds strictly to `127.0.0.1`.
 
 > Preview the UI locally with built-in demo data (works on Linux, macOS, and Windows):
 > ```bash
@@ -25,35 +25,37 @@ The backend uses only the Python 3 standard library, and the frontend is plain H
 
 ## Requirements
 
+- **Do I need 3X-UI installed first?**
+  - **For full proxy ops** (multi-user IP abuse analytics, Clash YAML editor & rollback, WARP dual-stack Gemini unlock monitoring): install **3X-UI** (and optionally **Wireproxy WARP**) first. `install.sh` auto-detects `/etc/x-ui/x-ui.db` and `/etc/wireguard/proxy.conf`. See [`docs/proxy-setup.md`](./docs/proxy-setup.md) for the complete architecture and config guide.
+  - **For general Linux VPS ops**: **No** — disable proxy modules in `config.json` and LiteOps runs as a standalone Linux monitor, file explorer, and Web SSH console.
+
 | Requirement | Details |
 | --- | --- |
 | OS | Debian 11/12 or Ubuntu 22.04/24.04 (`systemd` + `/proc`) |
 | Python | Python 3.10+ (standard library only, no `pip install` needed) |
-| Access / Proxy | SSH tunnel, Caddy, or Nginx | Binds to `127.0.0.1:18443`; access over an SSH tunnel or an HTTPS reverse proxy (domain or IP cert) |
+| Proxy Stack (optional) | 3X-UI / Wireproxy for `xui`, `clash_editor`, and `warp` modules |
+| Access / Proxy | SSH tunnel, Caddy, or Nginx (binds to `127.0.0.1:18443`; supports domain or IPv4 IP cert) |
 | Optional | `python3-yaml` if enabling strict YAML validation for `clash_editor` |
-| Memory Footprint | ~25 MB RSS steady-state |
+| Memory Footprint | ~20–25 MB RSS steady-state |
 
 ---
 
 ## Features
 
-LiteOps splits functionality into **core Linux modules** and **optional modules** toggled in `/etc/liteops/config.json`. Disabled modules are hidden in the UI and return `404` on the API.
+### Proxy Ops Suite (3X-UI + Clash + WARP Unlock)
 
-### Core Modules (Any Linux VPS)
+- **3X-UI Multi-User Traffic & IP Analytics (`xui`)**: Reads `x-ui.db` read-only for per-user usage, quota progress, subscription URLs & offline QR codes, interactive usage donut + stacked time-bucket charts, per-minute GeoIP attribution, and concurrent multi-region IP anomaly detection.
+- **Safe Clash YAML Editor (`clash_editor`)**: Edit hosted `clash.yaml` profiles with SHA256 optimistic locking, YAML syntax & `ipv6: false` validation (preventing client IPv6 leaks), atomic writes (`fsync` + `os.replace`), and 10-version automatic backup & rollback.
+- **WARP Dual-Stack & Gemini Unlock Monitor (`warp`)**: Monitors local Wireproxy SOCKS5 latency, IPv4/IPv6 egress, Cloudflare trace colo, and Gemini region eligibility, with watchdog log viewer and one-click rotation hook.
 
-- **Live Telemetry & History**: Zero-dependency `/proc` sampling for CPU (including `steal%` and `iowait%`), RAM/Swap, disk/inode, and live network sparklines. A `systemd` timer stores 30-day rolling metrics in SQLite WAL for interactive 24h / 7d trend charts.
-- **Service Control**: Monitor configured `systemd` units (state, PID, RSS, uptime), view `journalctl` logs, and run cooldown-protected restarts (runs `nginx -t` before reloading Nginx).
-- **Read-Only File Explorer**: Three-pane IDE layout (collapsible directory tree, sortable/filterable list, line-numbered preview) with hard denylists for private keys/shadow/DB files and automatic line redaction for `PrivateKey` / `Password` / `Token` fields.
+### Core Linux Modules (Any Linux VPS)
+
+- **Live Telemetry & History**: Direct `/proc` sampling for CPU (including `steal%` and `iowait%`), RAM/Swap, disk/inode, and live network sparklines, plus 30-day rolling SQLite WAL metrics with 24h / 7d trend charts.
+- **Service Control**: Monitor configured `systemd` units (state, PID, RSS, uptime), view `journalctl` logs, and run cooldown-protected restarts (`nginx -t` pre-check before reloading Nginx).
+- **Read-Only File Explorer**: Three-pane IDE layout (collapsible directory tree, sortable/filterable list, line-numbered preview) with denylists for private keys/shadow/DB files and automatic redaction for `PrivateKey` / `Password` / `Token` lines.
 - **Host & Process Inspector**: Hardware, OS/kernel, interfaces, routes, DNS, `sysctl` values, filesystems, installed tool versions, and sortable process table.
-- **Built-In Web SSH**: Pure Python stdlib RFC 6455 WebSocket + PTY `/usr/bin/ssh` terminal with `Ctrl+V` / right-click paste, quick command bar, 15-minute idle timeout, and audit logging.
+- **Built-In Web SSH**: Pure Python stdlib RFC 6455 WebSocket + PTY `/usr/bin/ssh` terminal with theme-aware light/dark palette, `Ctrl+V` / right-click paste, quick command bar, 15-minute idle timeout, and audit logging.
 - **Security & Audit**: Expected listening port matrix, SSL cert expiry monitor (aware of 6-day short-lived IP certs), `fail2ban` ban counters, 24h SSH failure count, and full write-action audit log.
-- **UI Ergonomics**: Bottom-left preferences popover with Dark / Light / System theme, configurable polling (`3s` / `5s` / `10s` / pause), IP masking toggle, and mobile navigation bar.
-
-### Optional Modules
-
-- **`xui` (3X-UI Read-Only Traffic & IP Analytics)**: Reads `x-ui.db` read-only for multi-account usage, quota bars, subscription QR codes, interactive usage donut + stacked time-bucket charts, per-minute GeoIP attribution, and multi-region concurrent-IP anomaly detection.
-- **`clash_editor` (Safe Clash YAML Editor)**: Whitelisted YAML editor with SHA256 optimistic locking, syntax/structure validation, atomic writes (`fsync` + `os.replace`), and 10-version automatic backup & rollback.
-- **`warp` (Wireproxy / WARP Monitor)**: Checks local SOCKS5 latency, dual-stack IPv4/IPv6 egress, Cloudflare trace colo, and optional region unlock status with watchdog log viewer.
 
 ---
 
@@ -72,7 +74,7 @@ LiteOps splits functionality into **core Linux modules** and **optional modules*
 ## Tech Stack
 
 - **Backend**: Pure Python 3 stdlib (`ThreadingHTTPServer`, `sqlite3` WAL, `hashlib.scrypt`, `pty`/`termios`, `select`, `gzip`) with zero pip dependencies. Reads `/proc` directly with a single batched `systemctl show` call, capped via `systemd` cgroup v2 (`MemoryHigh=110M`, `MemoryMax=140M`, `MemorySwapMax=0`).
-- **Frontend**: Vanilla HTML/CSS/ES6 JS (~35 KB gzipped total), no bundler, no CDN calls. Includes custom 1:1 native-scale SVG charts (`charts.js`), VT100/ANSI emulator (`term.js`), and offline Reed-Solomon SVG QR generator (`qr.js`).
+- **Frontend**: Vanilla HTML/CSS/ES6 JS (~35 KB gzipped total), no bundler, no CDN calls. Includes custom 1:1 native-scale SVG charts (`charts.js`), theme-aware VT100/ANSI emulator (`term.js`), and offline Reed-Solomon SVG QR generator (`qr.js`).
 - **Storage**: Single-file SQLite WAL (`/var/lib/liteops/ops.db`) for 30-day rolling metrics, GeoIP cache, IP traffic events, and audit logs.
 
 ---
@@ -82,9 +84,14 @@ LiteOps splits functionality into **core Linux modules** and **optional modules*
 ### 1. Install on your VPS
 
 ```bash
+# Option 1: with git
 git clone https://github.com/0imzero/LiteOps.git
 cd LiteOps
 sudo bash scripts/install.sh
+
+# Option 2: minimal VPS without git (download release tarball)
+mkdir -p LiteOps && curl -fsSL https://github.com/0imzero/LiteOps/archive/refs/tags/v1.0.2.tar.gz | tar -xz --strip-components=1 -C LiteOps
+cd LiteOps && sudo bash scripts/install.sh
 ```
 
 ### 2. Access the Console (choose one)
@@ -116,9 +123,9 @@ sudo bash scripts/uninstall.sh
 
 See [`SECURITY.md`](./SECURITY.md) for full details:
 - Runs as unprivileged user `liteops`; privileged tasks go through `root:root 0755` `liteops/helper.py` with fixed subcommands and config-driven allowlists.
-- `scrypt` salted password hash, `HttpOnly + SameSite=Strict + Secure` session cookies, CSRF token + Origin check, and 5-attempt per-IP 15-minute lockout.
+- `scrypt` salted password hash, `HttpOnly + SameSite=Strict + Secure` session cookies (automatically adapted for direct loopback SSH tunnels), CSRF token + Origin check, and 5-attempt per-IP 15-minute lockout.
 - Web SSH delegates authentication to host `sshd` without storing SSH credentials.
-- Designed for single-admin servers behind an HTTPS reverse proxy (no multi-tenant RBAC).
+- Designed for single-admin servers behind an SSH tunnel or HTTPS reverse proxy (no multi-tenant RBAC).
 
 ## Versioning & Testing
 

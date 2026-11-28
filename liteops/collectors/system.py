@@ -14,6 +14,26 @@ _PREV_CPU: Optional[tuple[float, list[int]]] = None
 _PREV_NET: Optional[tuple[float, str, int, int]] = None
 _LAST_CPU_PCT: dict = {"total_pct": 0.0, "user_pct": 0.0, "sys_pct": 0.0, "iowait_pct": 0.0, "steal_pct": 0.0}
 _LAST_NET_BPS: tuple[float, float] = (0.0, 0.0)
+_PRIMARY_IP: Optional[str] = None
+
+
+def _detect_primary_ip() -> str:
+    global _PRIMARY_IP
+    if _PRIMARY_IP is not None:
+        return _PRIMARY_IP
+    ip = ""
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.settimeout(0.5)
+        try:
+            s.connect(("1.1.1.1", 80))
+            ip = s.getsockname()[0]
+        finally:
+            s.close()
+    except OSError:
+        ip = ""
+    _PRIMARY_IP = ip
+    return ip
 
 
 def _read_proc_stat() -> list[int]:
@@ -185,6 +205,7 @@ def get_live_metrics(thresholds: Optional[dict] = None) -> dict:
     return {
         "ts": int(time.time()),
         "hostname": socket.gethostname(),
+        "public_hint": _detect_primary_ip(),
         "uptime_sec": uptime_sec,
         "bbr": bbr,
         "cpu": cpu,

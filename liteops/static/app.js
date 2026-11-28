@@ -225,6 +225,9 @@
     localStorage.setItem("liteops_theme", pref);
     const resolved = pref === "system" ? (_sysThemeMQ && !_sysThemeMQ.matches ? "light" : "dark") : pref;
     document.documentElement.setAttribute("data-theme", resolved);
+    if (state.term && typeof state.term.refreshTheme === "function") {
+      state.term.refreshTheme();
+    }
     document.querySelectorAll(".sp-theme").forEach((b) => {
       b.classList.toggle("active", b.getAttribute("data-theme-val") === pref);
     });
