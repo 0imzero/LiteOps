@@ -5,6 +5,14 @@ All notable changes to LiteOps will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.1] - 2026-11-28
+
+### Fixed
+- Widened the button-name input column in the Web SSH custom quick-command modal (and stacked inputs on narrow screens) so the placeholder and labels no longer clip.
+
+### Changed
+- Linked the version footer (`LiteOps vX.Y.Z`) inside the Preferences popover to the official GitHub repository with a GitHub mark icon.
+
 ## [1.3.0] - 2026-11-28
 
 ### Added

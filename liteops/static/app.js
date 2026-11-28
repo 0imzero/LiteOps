@@ -296,7 +296,8 @@
     if ($("login-title")) $("login-title").textContent = state.siteTitle;
     if ($("brand-title")) $("brand-title").textContent = state.siteTitle;
     if ($("login-foot")) $("login-foot").textContent = `LiteOps v${state.version}`;
-    if ($("sp-version")) $("sp-version").textContent = `LiteOps v${state.version}${state.demo ? " (Demo)" : ""}`;
+    const verEl = $("sp-version-text") || $("sp-version");
+    if (verEl) verEl.textContent = `LiteOps v${state.version}${state.demo ? " (Demo)" : ""}`;
     if ($("top-demo-badge")) $("top-demo-badge").classList.toggle("hidden", !state.demo);
 
     const hint = $("login-demo-hint");

@@ -2,7 +2,7 @@
 
 [English](./README_EN.md) | **简体中文**
 
-[![Version](https://img.shields.io/badge/version-1.3.0-blue.svg)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.3.1-blue.svg)](./CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.10%2B%20stdlib-3776AB.svg)](https://www.python.org/)
 [![Dependencies](https://img.shields.io/badge/runtime%20deps-0-brightgreen.svg)](#技术底座)
@@ -112,7 +112,7 @@ cd LiteOps
 sudo bash scripts/install.sh
 
 # 方式 2：精简系统未安装 git 时，直接拉取 Release 压缩包
-mkdir -p LiteOps && curl -fsSL https://github.com/0imzero/LiteOps/archive/refs/tags/v1.3.0.tar.gz | tar -xz --strip-components=1 -C LiteOps
+mkdir -p LiteOps && curl -fsSL https://github.com/0imzero/LiteOps/archive/refs/tags/v1.3.1.tar.gz | tar -xz --strip-components=1 -C LiteOps
 cd LiteOps && sudo bash scripts/install.sh
 ```
 
