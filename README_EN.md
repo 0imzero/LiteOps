@@ -11,7 +11,7 @@ A lightweight web ops console built for low-memory Linux VPSes (1 vCPU / 512 MB 
 
 The backend uses only the Python 3 standard library, and the frontend is plain HTML/CSS/JS with zero build step and zero external CDN requests. It runs at ~25 MB RSS under strict `systemd` cgroup v2 memory caps and binds strictly to `127.0.0.1` behind your existing Nginx or Caddy HTTPS reverse proxy.
 
-> Try the full UI locally in seconds (uses synthetic RFC 5737 data, works on Linux/macOS/Windows):
+> Preview the UI locally with built-in demo data (works on Linux, macOS, and Windows):
 > ```bash
 > git clone https://github.com/0imzero/LiteOps.git
 > cd LiteOps
@@ -59,8 +59,6 @@ LiteOps splits functionality into **core Linux modules** and **optional modules*
 
 ## Screenshots
 
-Captured from `--demo` mode with 100% synthetic RFC 5737 data.
-
 | Usage Breakdown, Stacked Bars & IP Tracking | Read-Only File Explorer with Secret Redaction |
 | :---: | :---: |
 | ![Users Analytics](./docs/screenshots/users-analytics.png) | ![Files IDE](./docs/screenshots/files-ide.png) |
@@ -78,7 +76,7 @@ Captured from `--demo` mode with 100% synthetic RFC 5737 data.
 
 ## Engineering Notes
 
-A few production lessons baked directly into the codebase:
+Implementation details from running on a 1 vCPU / 1 GB Debian 12 VPS:
 
 1. **Zero-fork `/proc` scanning + batched `systemctl show`**: Avoids spawning repeated `ps` / `systemctl` subprocesses on 1-vCPU boxes.
 2. **cgroup v2 `MemoryHigh` accounting**: Linux cgroup v2 counts page cache and short-lived helper processes inside `MemoryCurrent`. `deploy/liteops.service` sets `MemoryHigh=110M`, `MemoryMax=140M`, `MemorySwapMax=0`, `CPUQuota=60%`, and `NoNewPrivileges=no` (required for setuid `sudo` to `helper.py`), while `install.sh` ensures `127.0.1.1 <hostname>` exists in `/etc/hosts` so `sudo` never stalls on DNS.
@@ -107,17 +105,17 @@ Then expose `http://127.0.0.1:18443/` behind your HTTPS Nginx or Caddy server us
 # Update in place (preserves /etc/liteops/config.json and /var/lib/liteops/ops.db)
 cd LiteOps && git pull && sudo bash scripts/update.sh
 
-# Clean uninstall (never modifies nginx, caddy, x-ui, or wireproxy)
+# Uninstall (removes LiteOps files and units only; remove reverse-proxy blocks manually)
 sudo bash scripts/uninstall.sh
 ```
 
 ## Security Model
 
 See [`SECURITY.md`](./SECURITY.md) for full details:
-- Runs as unprivileged user `liteops`; privileged tasks go strictly through `root:root 0755` `liteops/helper.py` with fixed subcommands and config-driven allowlists.
+- Runs as unprivileged user `liteops`; privileged tasks go through `root:root 0755` `liteops/helper.py` with fixed subcommands and config-driven allowlists.
 - `scrypt` salted password hash, `HttpOnly + SameSite=Strict + Secure` session cookies, CSRF token + Origin check, and 5-attempt per-IP 15-minute lockout.
-- Web SSH delegates authentication natively to host `sshd` (never stores SSH credentials).
-- Always deploy behind an HTTPS reverse proxy; LiteOps is designed for single-admin VPS operations, not multi-tenant public SaaS.
+- Web SSH delegates authentication to host `sshd` without storing SSH credentials.
+- Designed for single-admin servers behind an HTTPS reverse proxy (no multi-tenant RBAC).
 
 ## Versioning & Testing
 
@@ -125,7 +123,6 @@ LiteOps follows [Semantic Versioning 2.0.0](https://semver.org/) (tracked in [`V
 
 ```bash
 python3 -m unittest discover -s tests -v
-python3 scripts/privacy_check.py
 ```
 
 ## License

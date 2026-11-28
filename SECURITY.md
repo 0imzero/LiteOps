@@ -17,7 +17,7 @@ LiteOps is designed for single-administrator VPS management and enforces the fol
    - Session cookie uses `HttpOnly`, `SameSite=Strict`, and `Secure` (in production).
    - Write endpoints require both CSRF header verification (`X-CSRF-Token`) and same-origin check.
    - 5 consecutive failed logins from an IP trigger a 15-minute lockout.
-4. **File Explorer redlines**:
+4. **File Explorer restrictions**:
    - Denies reading `/etc/shadow`, `/etc/sudoers`, SSH private keys, TLS private keys, SQLite database files, and `/etc/liteops/config.json`.
    - Automatically redacts lines matching `PrivateKey`, `PresharedKey`, `Password`, `Secret`, `ApiKey`, or `Token`.
 5. **Web SSH**: Executes `/usr/bin/ssh` as unprivileged `liteops` so host `sshd` enforces standard authentication (keys/passwords/`fail2ban`). LiteOps never stores SSH credentials.

@@ -11,7 +11,7 @@
 
 后端只用 Python 3 标准库，前端只用原生 HTML/CSS/JS，不依赖 Docker、Node.js 或任何第三方运行时包。常驻进程内存约 25 MB，通过 `systemd` cgroup v2 硬限额隔离，默认只监听 `127.0.0.1`，放在你已有的 Nginx 或 Caddy HTTPS 反代后面即可使用。
 
-> 完整交互界面可在本机直接预览（内置 RFC 5737 模拟数据，无需 Linux 服务器）：
+> 本机可直接启动演示模式预览界面（不依赖 Linux 环境）：
 > ```bash
 > git clone https://github.com/0imzero/LiteOps.git
 > cd LiteOps
@@ -78,8 +78,6 @@ LiteOps 拆成 **核心通用模块** 与 **可选扩展模块**。通过 `confi
 
 ## 界面截图
 
-所有截图均由 `--demo` 模式渲染，不含任何真实主机或用户数据。
-
 | 用户流量占比、分时段堆叠图与 IP 追踪 | 只读文件树与自动密钥脱敏预览 |
 | :---: | :---: |
 | ![Users Analytics](./docs/screenshots/users-analytics.png) | ![Files IDE](./docs/screenshots/files-ide.png) |
@@ -103,12 +101,12 @@ LiteOps 拆成 **核心通用模块** 与 **可选扩展模块**。通过 `confi
 
 ## 工程细节与踩坑记录
 
-下面这些细节都是在真实 1C1G Debian 12 VPS 上长期运行后打磨出来的：
+以下是几个在 1C1G Debian 12 环境下遇到的具体问题与处理方式：
 
 1. **零 fork `/proc` 扫描 + 批量 `systemctl show`**
    每几秒轮询如果反复 `subprocess.run(["ps", ...])` 或逐个调用 `systemctl`，在 1C1G 机器上会造成明显抖动。`collectors/services.py` 直接读取 `/proc/<pid>/{stat,status,cmdline}` 汇总进程内存与运行时长，再通过单次 `systemctl show unit1 unit2 ...` 批量取状态。
 2. **cgroup v2 `MemoryHigh` 计数与提权边界**
-   Linux cgroup v2 会把文件页缓存和子进程内存一起算进 `MemoryCurrent`。如果把 `MemoryHigh` 压得太死（例如 48M），触发 `sudo` 或 SQLite 读盘时会被内核严重限速。`deploy/liteops.service` 默认给到 `MemoryHigh=110M` / `MemoryMax=140M` / `MemorySwapMax=0`，既留足页缓存余量，又绝不把小内存机器拖入 Swap。同时显式保持 `NoNewPrivileges=no`，避免隐式安全指令破坏 `sudo` 的 setuid 位；安装脚本也会检查 `/etc/hosts` 是否包含本机主机名，防止 `sudo` 每次执行都卡在 DNS 查询上。
+   Linux cgroup v2 会把文件页缓存和子进程内存一起算进 `MemoryCurrent`。如果把 `MemoryHigh` 压得太死（例如 48M），触发 `sudo` 或 SQLite 读盘时会被内核严重限速。`deploy/liteops.service` 默认给到 `MemoryHigh=110M` / `MemoryMax=140M` / `MemorySwapMax=0`，给页缓存留出余量，同时禁止占用 Swap。同时显式保持 `NoNewPrivileges=no`，避免隐式安全指令破坏 `sudo` 的 setuid 位；安装脚本也会检查 `/etc/hosts` 是否包含本机主机名，防止 `sudo` 每次执行都卡在 DNS 查询上。
 3. **PTY Web SSH 的控制终端 (`TIOCSCTTY`) 与正常关闭握手**
    在 `pty.openpty()` 里直接传 `start_new_session=True` 启动 `/usr/bin/ssh` 会导致 OpenSSH 无法打开 `/dev/tty` 弹出密码提示。`actions/ssh_ws.py` 通过 `preexec_fn` 显式调用 `os.setsid()` 和 `fcntl.ioctl(slave_fd, termios.TIOCSCTTY, 0)` 绑定控制终端，并在收到 WebSocket Close 帧时回发状态码 `1000`（Normal Closure），消除断开时的误报。
 4. **HTTP/1.1 Keep-Alive 请求体对齐**
@@ -188,7 +186,7 @@ sudo systemctl restart liteops
 # 更新（保留 /etc/liteops/config.json 与 /var/lib/liteops/ops.db）
 cd LiteOps && git pull && sudo bash scripts/update.sh
 
-# 卸载（不会改动宿主机的 Nginx、Caddy、3X-UI 或 Wireproxy）
+# 卸载（仅移除 LiteOps 自身文件与服务，反代配置需手动清理）
 sudo bash scripts/uninstall.sh
 ```
 
@@ -196,13 +194,13 @@ sudo bash scripts/uninstall.sh
 
 ## 安全模型与边界
 
-更多细节见 [`SECURITY.md`](./SECURITY.md)。部署前请了解以下设计边界：
+完整说明见 [`SECURITY.md`](./SECURITY.md)，核心设计如下：
 
-- **最小权限分离**：Web 进程以无 shell 的 `liteops` 用户运行；所有特权读/写动作都收敛到 `root:root 0755` 的 [`liteops/helper.py`](./liteops/helper.py)，只能执行固定子命令并读取 `/etc/liteops/config.json` 中的白名单，不接收任意 shell 命令。
-- **Web SSH 认证机制**：Web SSH 以 `liteops` 用户调用本机 `/usr/bin/ssh`，由系统 `sshd` 原生鉴权；不在面板内保存 SSH 密码或私钥，不绕过 `fail2ban`。
-- **认证与防爆破**：单管理员密码使用 `hashlib.scrypt` 加盐哈希；`HttpOnly + SameSite=Strict + Secure` Cookie、独立 CSRF Token、Origin 校验；单 IP 连续 5 次失败自动锁定 15 分钟。
-- **文件浏览红线**：内置不可绕过的拒绝列表，禁止读取 `/etc/shadow`、SSH 私钥、TLS 私钥、数据库原文件及 `/etc/liteops/config.json`，并自动对 `PrivateKey` / `Password` / `Token` 等配置行做脱敏处理。
-- **不适用场景**：LiteOps 是面向单机管理员的轻量工具，不提供多租户权限体系，也不建议直接裸奔 HTTP 暴露公网。
+- **最小权限分离**：Web 进程以无 shell 的 `liteops` 用户运行；所有特权读/写动作收敛到 `root:root 0755` 的 [`liteops/helper.py`](./liteops/helper.py)，只执行固定子命令并读取 `/etc/liteops/config.json` 中的白名单。
+- **Web SSH 认证机制**：Web SSH 以 `liteops` 用户调用本机 `/usr/bin/ssh`，由系统 `sshd` 原生鉴权，面板内不保存 SSH 密码或私钥。
+- **认证与防爆破**：管理员密码使用 `hashlib.scrypt` 加盐哈希；`HttpOnly + SameSite=Strict + Secure` Cookie、独立 CSRF Token、Origin 校验；单 IP 连续 5 次失败锁定 15 分钟。
+- **文件浏览限制**：拒绝读取 `/etc/shadow`、SSH 私钥、TLS 私钥、数据库原文件及 `/etc/liteops/config.json`，并对 `PrivateKey` / `Password` / `Token` 等配置行自动脱敏。
+- **适用边界**：面向单机管理员使用，不提供多租户权限体系，需配合 HTTPS 反向代理部署。
 
 ---
 
@@ -217,11 +215,7 @@ sudo bash scripts/uninstall.sh
 ## 开发与测试
 
 ```bash
-# 运行单元测试与端到端测试
 python3 -m unittest discover -s tests -v
-
-# 运行隐私与敏感信息扫描
-python3 scripts/privacy_check.py
 ```
 
 ## License

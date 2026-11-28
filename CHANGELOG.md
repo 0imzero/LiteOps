@@ -21,7 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `clash_editor`: Whitelisted Clash YAML editor with SHA256 optimistic lock, validation, atomic save, and 10-version backup rollback.
   - `warp`: Wireproxy SOCKS5 dual-stack IPv4/IPv6 egress monitor, region check, and watchdog log viewer.
 - **Deployment & Tooling**:
-  - `--demo` local preview mode with RFC 5737 synthetic data and interactive demo shell.
+  - `--demo` local preview mode with built-in demo data and interactive demo shell.
   - Interactive `scripts/install.sh`, `scripts/update.sh`, `scripts/uninstall.sh`, and `scripts/privacy_check.py`.
   - Production-tested `systemd` cgroup v2 units, scoped `sudoers`, `logrotate`, Nginx, and Caddy templates.
   - Unit and end-to-end test suite (`tests/test_liteops.py`).

@@ -657,7 +657,7 @@ def create_server(cfg: dict, demo_mode: bool = False, host: str = "", port: int 
 def main() -> None:
     ap = argparse.ArgumentParser(description=f"LiteOps v{__version__} — Lightweight VPS Ops Console")
     ap.add_argument("--config", default="/etc/liteops/config.json", help="Path to config.json")
-    ap.add_argument("--demo", action="store_true", help="Run locally with synthetic RFC 5737 demo data (password: demo)")
+    ap.add_argument("--demo", action="store_true", help="Run locally with built-in demo data (password: demo)")
     ap.add_argument("--host", default="", help="Override listen host")
     ap.add_argument("--port", type=int, default=0, help="Override listen port")
     args = ap.parse_args()

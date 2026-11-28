@@ -218,7 +218,7 @@ class SshManager:
         try:
             self._send_ws_output(
                 sock,
-                "Connected to demo-vps-01 (LiteOps Demo Shell, RFC 5737 sandbox).\r\n"
+                "Connected to demo-vps-01 (LiteOps Demo Shell).\r\n"
                 "Type 'help', 'free -m', 'ss -tulnp', 'nginx -t', or click any shortcut above.\r\n\r\n"
                 + prompt,
             )
