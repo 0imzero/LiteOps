@@ -46,7 +46,7 @@ Built purely with the Python 3 standard library and vanilla HTML/CSS/JS (zero th
 
 - **3X-UI Multi-User Traffic & IP Analytics (`xui`)**: Reads `x-ui.db` read-only for per-user usage, quota progress, subscription URLs & offline QR codes, interactive usage donut + stacked time-bucket charts, per-minute GeoIP attribution, and concurrent multi-region IP anomaly detection.
 - **Safe Clash YAML Editor (`clash_editor`)**: Edit hosted `clash.yaml` profiles with SHA256 optimistic locking, YAML syntax & `ipv6: false` validation (preventing client IPv6 leaks), atomic writes (`fsync` + `os.replace`), and 10-version automatic backup & rollback.
-- **WARP Dual-Stack & Gemini Unlock Monitor (`warp`)**: Monitors local Wireproxy SOCKS5 latency, IPv4/IPv6 egress, Cloudflare trace colo, and Gemini region eligibility, with watchdog log viewer and one-click rotation hook.
+- **WARP Dual-Stack & Gemini Unlock Monitor (`warp`)**: Many low-cost Japan/overseas VPS IPs get misclassified by Google geolocation as restricted regions, blocking Gemini. Routing AI domains through a local Wireproxy Cloudflare WARP sidecar avoids this; LiteOps monitors SOCKS5 latency, IPv4/IPv6 egress, Cloudflare trace colo, and Gemini region eligibility, with watchdog log viewing and one-click endpoint rotation.
 
 ### Core Linux Modules (Any Linux VPS)
 

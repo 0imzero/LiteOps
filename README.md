@@ -65,7 +65,7 @@
 
 - **3X-UI 多用户流量与防共享（`xui`）**：只读查询 `x-ui.db`，展示多账号月度用量、配额进度、订阅链接与离线二维码、入站节点统计；每分钟按活跃 IP 拆分流量增量并缓存 GeoIP 归属地，提供交互式环形占比图、分时段堆叠柱状图，以及跨省并发多 IP 异常识别。
 - **Clash 订阅在线编辑与回滚（`clash_editor`）**：在线维护托管的 `clash.yaml`，保存前校验 SHA256（防并发覆盖）、YAML 语法以及 `ipv6: false` 规则（防止客户端本地 IPv6 泄漏影响分流解锁），原子写入并自动保留最近 10 份备份供一键回滚。
-- **WARP 双栈与 Google / Gemini 解锁监控（`warp`）**：实时监测本地 Wireproxy SOCKS5 延迟、IPv4/IPv6 双栈出口、Cloudflare Trace 节点与 Gemini 地区码，支持查看巡检日志并一键触发自定义切换脚本。
+- **WARP 双栈与 Google / Gemini 解锁监控（`warp`）**：许多日本/海外低价 VPS 的广播 IP 容易被 Google 误判为中国地区（即“送中”），导致 Gemini 等服务直接提示地区不支持。常见做法是通过本地 Wireproxy 套一层 Cloudflare WARP 专门接管 AI 域名分流。本模块实时监测本地 SOCKS5 延迟、IPv4/IPv6 双栈出口、Cloudflare Trace 节点与 Gemini 地区码，支持查看巡检日志并一键触发自定义切换脚本。
 
 ### 核心 Linux 运维模块（任意 VPS 通用）
 

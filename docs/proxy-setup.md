@@ -16,7 +16,7 @@ LiteOps 核心功能可运行在任意 Linux VPS 上；如果你在服务器部�
 
 ## 2. 推荐架构：Clash 分流 + Wireproxy 双栈解锁 Google / Gemini
 
-许多廉价 VPS 的原生 IP 或共享 WARP IPv4 段会被 Google / Gemini 识别为受限地区，而 Cloudflare WARP 的 IPv6 出口通常能稳定识别为正常地区。常见做法是**客户端禁 IPv6 + 服务端 WARP 保持双栈**：
+许多日本及海外廉价 VPS 使用的是广播 IP，经常被 Google 定位库误判为中国地区（俗称“送中”），导致打开 Gemini 或 Google AI Studio 时直接报错不支持所在地区。通过本地 Wireproxy 套一层 Cloudflare WARP，把 AI 相关域名单独分流出去即可绕开 IP 送中问题；同时由于部分 WARP 共享 IPv4 段同样容易被误判，而 WARP IPv6 出口通常更干净，推荐采用**客户端禁 IPv6 + 服务端 WARP 保持双栈**的分流方式：
 
 ```text
 [Clash 客户端：Rule 模式 + 全局 ipv6: false]
