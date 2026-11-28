@@ -7,6 +7,7 @@ import threading
 import time
 import unittest
 
+from liteops import __version__
 from liteops.actions.jobs import JobManager
 from liteops.actions.ssh_ws import ws_accept_key, ws_encode_frame
 from liteops.auth import AuthManager, hash_password, verify_password
@@ -171,7 +172,7 @@ class TestDemoServerEndToEnd(unittest.TestCase):
         st, me, _ = self._req("GET", "/api/v1/auth/me", headers=auth_h)
         self.assertEqual(st, 200)
         self.assertTrue(me["authenticated"])
-        self.assertEqual(me["version"], "1.0.0")
+        self.assertEqual(me["version"], __version__)
 
         st, live, _ = self._req("GET", "/api/v1/metrics/live", headers=auth_h)
         self.assertEqual(st, 200)
@@ -193,6 +194,55 @@ class TestDemoServerEndToEnd(unittest.TestCase):
         st, sample_res, _ = self._req("POST", "/api/v1/users/sample-now", {}, headers={**auth_h, "X-CSRF-Token": csrf})
         self.assertEqual(st, 200)
         self.assertTrue(sample_res["ok"])
+
+
+class TestCookieAdaptability(unittest.TestCase):
+    def test_loopback_vs_reverse_proxy_cookies(self):
+        with tempfile.TemporaryDirectory() as td:
+            cfg = load_config("")
+            cfg["base_path"] = "admin"
+            cfg["secure_cookie"] = True
+            cfg["db_path"] = os.path.join(td, "prod.db")
+            cfg["password_hash"] = hash_password("ProdPass!123")
+            httpd, _ = create_server(cfg, demo_mode=False, host="127.0.0.1", port=0)
+            port = httpd.server_address[1]
+            t = threading.Thread(target=httpd.serve_forever, kwargs={"poll_interval": 0.1}, daemon=True)
+            t.start()
+            try:
+                # 1. Direct loopback (SSH tunnel): Path=/ and no Secure flag
+                c1 = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                c1.request("POST", "/api/v1/auth/login", body=json.dumps({"password": "ProdPass!123"}), headers={"Content-Type": "application/json", "Host": f"127.0.0.1:{port}"})
+                r1 = c1.getresponse()
+                r1.read()
+                sc1 = r1.getheader("Set-Cookie") or ""
+                c1.close()
+                self.assertEqual(r1.status, 200)
+                self.assertIn("Path=/;", sc1)
+                self.assertNotIn("Secure", sc1)
+
+                # 2. Behind HTTPS reverse proxy: strict Path=/admin/ and Secure flag
+                c2 = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                c2.request(
+                    "POST",
+                    "/api/v1/auth/login",
+                    body=json.dumps({"password": "ProdPass!123"}),
+                    headers={
+                        "Content-Type": "application/json",
+                        "Host": "ops.example.com",
+                        "X-Forwarded-Proto": "https",
+                        "X-Real-IP": "203.0.113.20",
+                    },
+                )
+                r2 = c2.getresponse()
+                r2.read()
+                sc2 = r2.getheader("Set-Cookie") or ""
+                c2.close()
+                self.assertEqual(r2.status, 200)
+                self.assertIn("Path=/admin/;", sc2)
+                self.assertIn("Secure", sc2)
+            finally:
+                httpd.shutdown()
+                httpd.server_close()
 
 
 if __name__ == "__main__":

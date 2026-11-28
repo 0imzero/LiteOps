@@ -157,6 +157,23 @@ def make_handler(app: AppContext, logger: logging.Logger):
             except Exception:
                 return None
 
+        def _cookie_options(self) -> tuple[bool, str]:
+            """Adapt cookie Path and Secure flag for direct loopback (e.g. SSH tunnel) vs HTTPS reverse proxy."""
+            if app.demo_mode:
+                return False, "/"
+            via_proxy = bool(
+                self.headers.get("X-Forwarded-Proto")
+                or self.headers.get("X-Real-IP")
+                or self.headers.get("X-Forwarded-For")
+            )
+            host_hdr = (self.headers.get("Host") or "").strip().lower()
+            host_only = host_hdr.rsplit(":", 1)[0] if (":" in host_hdr and not host_hdr.endswith("]")) else host_hdr
+            is_local_host = host_only in ("127.0.0.1", "localhost", "[::1]", "")
+            is_local_peer = self.client_address[0] in ("127.0.0.1", "::1")
+            if not via_proxy and is_local_peer and is_local_host:
+                return False, "/"
+            return app.secure_cookie, app.base_path
+
         def _check_origin(self) -> bool:
             origin = self.headers.get("Origin")
             if not origin:
@@ -462,7 +479,8 @@ def make_handler(app: AppContext, logger: logging.Logger):
                     status = 429 if "锁定" in msg else 401
                     self._send_json(status, {"ok": False, "error": msg})
                     return
-                cookie = app.auth.make_set_cookie(sess["sid"], secure=app.secure_cookie)
+                sec, cpath = self._cookie_options()
+                cookie = app.auth.make_set_cookie(sess["sid"], secure=sec, path=cpath)
                 self._send_json(
                     200,
                     {"ok": True, "csrf_token": sess["csrf"]},
@@ -479,7 +497,8 @@ def make_handler(app: AppContext, logger: logging.Logger):
                     self._drain_body()
                     app.auth.logout(sess["sid"])
                     app.db.add_audit(ip, "logout", "admin", True, "")
-                    cookie = app.auth.make_clear_cookie(secure=app.secure_cookie)
+                    sec, cpath = self._cookie_options()
+                    cookie = app.auth.make_clear_cookie(secure=sec, path=cpath)
                     self._send_json(200, {"ok": True}, extra_headers=[("Set-Cookie", cookie)])
                 elif path.startswith("/api/v1/services/") and path.endswith("/restart"):
                     self._drain_body()

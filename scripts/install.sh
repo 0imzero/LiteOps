@@ -161,22 +161,32 @@ else
   warn "Health check did not respond yet. Inspect with: journalctl -u liteops -n 40"
 fi
 
+SERVER_IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
+SERVER_IP="${SERVER_IP:-<YOUR_SERVER_IP>}"
+
 cat <<EOF
 
 ====================================================================
  LiteOps installed successfully!
 ====================================================================
- Next step: expose http://127.0.0.1:${LISTEN_PORT}/ behind your HTTPS reverse proxy.
+ Service: http://127.0.0.1:${LISTEN_PORT}/ (loopback only)
 
- [Nginx]
-   1) Copy rate-limit zone (must sort before server blocks):
-      cp ${REPO_DIR}/deploy/nginx-rate-limit.conf.example /etc/nginx/conf.d/00-liteops-rate-limit.conf
-   2) Include location snippet inside your HTTPS server {} block:
-      See ${REPO_DIR}/deploy/nginx-location.conf.example (set path /${BASE_PATH}/ and port ${LISTEN_PORT})
-   3) Reload Nginx: nginx -t && systemctl reload nginx
+ Choose how to access the console:
 
- [Caddy]
-   See ${REPO_DIR}/deploy/caddy.example
+ [Option A — Instant Access via SSH Tunnel (no domain or proxy needed)]
+   Run this on your local machine:
+     ssh -N -L ${LISTEN_PORT}:127.0.0.1:${LISTEN_PORT} root@${SERVER_IP}
+   Then open in your browser:
+     http://127.0.0.1:${LISTEN_PORT}/
+
+ [Option B — Dedicated Domain with Caddy (automatic HTTPS)]
+   See ${REPO_DIR}/deploy/caddy.example -> https://<your-domain>/${BASE_PATH}/
+
+ [Option C — Existing Nginx HTTPS (domain or IPv4 IP certificate)]
+   1) cp ${REPO_DIR}/deploy/nginx-rate-limit.conf.example /etc/nginx/conf.d/00-liteops-rate-limit.conf
+   2) Include ${REPO_DIR}/deploy/nginx-location.conf.example in your HTTPS server {} block
+   3) nginx -t && systemctl reload nginx
+   Then open: https://<domain-or-ip>/${BASE_PATH}/
 
  Config file: ${CONF_DIR}/config.json
  Logs:        journalctl -u liteops -f

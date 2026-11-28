@@ -5,6 +5,16 @@ All notable changes to LiteOps will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-11-28
+
+### Fixed
+- Automatically adapt session cookie `Path` and `Secure` attributes for direct loopback connections (`127.0.0.1` / `localhost`, e.g. SSH local port forwarding) while keeping strict `Path=/<base_path>/; Secure` behind HTTPS reverse proxies.
+
+### Changed
+- Updated `scripts/install.sh` post-install output to print a ready-to-run SSH tunnel command with the detected server IP alongside Caddy and Nginx reverse-proxy options.
+- Expanded `deploy/caddy.example` with a complete standalone domain Caddyfile block in addition to the sub-path snippet.
+- Clarified the three server access methods (SSH tunnel, Caddy auto-HTTPS, and Nginx with domain or IPv4 IP certificate) in both `README.md` and `README_EN.md`.
+
 ## [1.0.0] - 2026-11-28
 
 ### Added

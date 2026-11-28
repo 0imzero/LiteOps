@@ -130,7 +130,7 @@ class DemoProvider:
             "/var/www/sub/alice/clash.yaml": self.clash_files["alice"],
             "/var/www/sub/bob/clash.yaml": self.clash_files["bob"],
             "/etc/cron.d/sync-sub-info": "*/5 * * * * root /usr/local/bin/sync-sub-info.sh >/dev/null 2>&1\n",
-            "/opt/liteops/VERSION": "1.0.0\n",
+            "/opt/liteops/VERSION": "1.0.1\n",
         }
 
     def live_metrics(self) -> dict:

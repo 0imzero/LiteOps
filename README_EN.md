@@ -2,7 +2,7 @@
 
 **English** | [简体中文](./README.md)
 
-[![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.0.1-blue.svg)](./CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.10%2B%20stdlib-3776AB.svg)](https://www.python.org/)
 [![Dependencies](https://img.shields.io/badge/runtime%20deps-0-brightgreen.svg)](#tech-stack)
@@ -29,7 +29,7 @@ The backend uses only the Python 3 standard library, and the frontend is plain H
 | --- | --- |
 | OS | Debian 11/12 or Ubuntu 22.04/24.04 (`systemd` + `/proc`) |
 | Python | Python 3.10+ (standard library only, no `pip install` needed) |
-| Reverse Proxy | Existing Nginx or Caddy with HTTPS (LiteOps binds to `127.0.0.1:18443`) |
+| Access / Proxy | SSH tunnel, Caddy, or Nginx | Binds to `127.0.0.1:18443`; access over an SSH tunnel or an HTTPS reverse proxy (domain or IP cert) |
 | Optional | `python3-yaml` if enabling strict YAML validation for `clash_editor` |
 | Memory Footprint | ~25 MB RSS steady-state |
 
@@ -79,16 +79,28 @@ LiteOps splits functionality into **core Linux modules** and **optional modules*
 
 ## Quick Install
 
+### 1. Install on your VPS
+
 ```bash
 git clone https://github.com/0imzero/LiteOps.git
 cd LiteOps
 sudo bash scripts/install.sh
 ```
 
-Then expose `http://127.0.0.1:18443/` behind your HTTPS Nginx or Caddy server using the snippets in [`deploy/`](./deploy/):
+### 2. Access the Console (choose one)
 
-- Nginx: [`deploy/nginx-rate-limit.conf.example`](./deploy/nginx-rate-limit.conf.example) (copy as `/etc/nginx/conf.d/00-liteops-rate-limit.conf`) and [`deploy/nginx-location.conf.example`](./deploy/nginx-location.conf.example)
-- Caddy: [`deploy/caddy.example`](./deploy/caddy.example)
+LiteOps listens on `127.0.0.1:18443` by default:
+
+- **Option A — SSH Tunnel (instant, no domain or reverse proxy needed)**:
+  ```bash
+  # Run on your local machine
+  ssh -N -L 18443:127.0.0.1:18443 root@<your-server-ip>
+  # Open http://127.0.0.1:18443/
+  ```
+- **Option B — Dedicated Domain with Caddy (automatic HTTPS)**:
+  See [`deploy/caddy.example`](./deploy/caddy.example) and open `https://<your-domain>/admin/`.
+- **Option C — Existing Nginx HTTPS (domain or IPv4 IP certificate)**:
+  Copy [`deploy/nginx-rate-limit.conf.example`](./deploy/nginx-rate-limit.conf.example) to `/etc/nginx/conf.d/00-liteops-rate-limit.conf`, include [`deploy/nginx-location.conf.example`](./deploy/nginx-location.conf.example) inside your HTTPS `server {}` block, reload Nginx, and open `https://<domain-or-ip>:<port>/admin/`.
 
 ## Update & Uninstall
 

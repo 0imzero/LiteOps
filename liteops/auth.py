@@ -129,10 +129,11 @@ class AuthManager:
             return False
         return hmac.compare_digest(session.get("csrf", ""), header_token.strip())
 
-    def make_set_cookie(self, sid: str, secure: bool = True) -> str:
+    def make_set_cookie(self, sid: str, secure: bool = True, path: Optional[str] = None) -> str:
+        cpath = path or self.cookie_path
         parts = [
             f"{self.cookie_name}={sid}",
-            f"Path={self.cookie_path}",
+            f"Path={cpath}",
             "HttpOnly",
             "SameSite=Strict",
             f"Max-Age={MAX_SESSION_LIFETIME_SEC}",
@@ -141,10 +142,11 @@ class AuthManager:
             parts.append("Secure")
         return "; ".join(parts)
 
-    def make_clear_cookie(self, secure: bool = True) -> str:
+    def make_clear_cookie(self, secure: bool = True, path: Optional[str] = None) -> str:
+        cpath = path or self.cookie_path
         parts = [
             f"{self.cookie_name}=",
-            f"Path={self.cookie_path}",
+            f"Path={cpath}",
             "HttpOnly",
             "SameSite=Strict",
             "Max-Age=0",

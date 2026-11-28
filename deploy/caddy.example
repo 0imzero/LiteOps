@@ -1,7 +1,21 @@
-# Add inside your Caddyfile site block (replace /admin with your chosen base_path):
-handle_path /admin/* {
-    reverse_proxy 127.0.0.1:18443 {
-        header_up X-Real-IP {remote_host}
+# Option 1: Standalone dedicated domain with automatic Let's Encrypt HTTPS
+# Place in /etc/caddy/Caddyfile and replace ops.example.com with your domain.
+ops.example.com {
+    redir / /admin/ 302
+    redir /admin /admin/ 301
+    handle_path /admin/* {
+        reverse_proxy 127.0.0.1:18443 {
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-Proto {scheme}
+        }
     }
 }
-redir /admin /admin/ 301
+
+# Option 2: Mount under an existing Caddy site block
+# handle_path /admin/* {
+#     reverse_proxy 127.0.0.1:18443 {
+#         header_up X-Real-IP {remote_host}
+#         header_up X-Forwarded-Proto {scheme}
+#     }
+# }
+# redir /admin /admin/ 301

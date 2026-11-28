@@ -2,7 +2,7 @@
 
 [English](./README_EN.md) | **简体中文**
 
-[![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.0.1-blue.svg)](./CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.10%2B%20stdlib-3776AB.svg)](https://www.python.org/)
 [![Dependencies](https://img.shields.io/badge/runtime%20deps-0-brightgreen.svg)](#技术底座)
@@ -47,7 +47,7 @@
 | --- | --- | --- |
 | 操作系统 | Debian 11/12 或 Ubuntu 22.04/24.04 | 需要 `systemd` 与标准 `/proc` 文件系统 |
 | Python | Python 3.10 及以上 | 仅用标准库，无需 `pip install` |
-| 反向代理 | Nginx 或 Caddy（带 HTTPS） | LiteOps 默认只监听 `127.0.0.1:18443`，不直接暴露公网明文端口 |
+| 反向代理 / 访问方式 | SSH 隧道、Caddy 或 Nginx | LiteOps 默认监听 `127.0.0.1:18443`，可走 SSH 隧道直连，或通过 HTTPS 反代（域名 / IP 证书）访问 |
 | 可选包 | `python3-yaml` | 仅在开启 `clash_editor` 模块并需要严格 YAML 语法校验时安装 |
 | 推荐配置 | 1 vCPU / 512 MB+ RAM | 实测常驻 RSS 约 25 MB |
 
@@ -117,18 +117,35 @@ sudo bash scripts/install.sh
 - 锁定 `helper.py` 为 `root:root 0755`，写入受限 `/etc/sudoers.d/liteops` 并用 `visudo -cf` 校验
 - 安装并启动 `liteops.service` 与 `liteops-sampler.timer`
 
-### 2. 配置反向代理（Nginx 或 Caddy）
+### 2. 访问控制台（三选一）
 
-LiteOps 只监听 `127.0.0.1:18443`，请通过 HTTPS 反代对外暴露。
+LiteOps 默认监听服务器本机 `127.0.0.1:18443`，按你的网络条件任选一种接入方式：
 
-**Nginx 示例**：
+**方式 A：SSH 隧道直连（最快，无需域名和反代）**
+
+适合刚装完就想查看服务器，或者不想对外开放任何公网端口的场景。在**自己电脑**终端运行安装结束时打印的转发命令：
+
+```bash
+ssh -N -L 18443:127.0.0.1:18443 root@你的服务器IP
+```
+
+随后在浏览器打开 `http://127.0.0.1:18443/` 登录即可。
+
+**方式 B：独立域名 + Caddy（自动签发 HTTPS 证书）**
+
+适合有域名、希望直接通过公网链接访问的场景。参考 [`deploy/caddy.example`](./deploy/caddy.example) 将域名写入 `/etc/caddy/Caddyfile`，完成后访问 `https://你的域名/admin/`。
+
+**方式 C：挂载到已有 Nginx HTTPS 站点（支持域名证书或纯 IPv4 证书）**
+
+适合服务器上已经跑着 Nginx HTTPS 服务（无论绑定域名还是纯数字 IPv4 证书）的场景：
+
 ```bash
 sudo cp deploy/nginx-rate-limit.conf.example /etc/nginx/conf.d/00-liteops-rate-limit.conf
-# 将 deploy/nginx-location.conf.example 中的 location 段加入你现有的 HTTPS server {} 块
+# 将 deploy/nginx-location.conf.example 中的 location 段加入现有的 HTTPS server {} 块
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-**Caddy 示例**：参考 [`deploy/caddy.example`](./deploy/caddy.example)。
+完成后访问 `https://<域名或IP>:<端口>/admin/`。
 
 ---
 
