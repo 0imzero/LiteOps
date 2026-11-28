@@ -29,7 +29,6 @@
 - [功能一览](#功能一览)
 - [界面截图](#界面截图)
 - [技术底座](#技术底座)
-- [工程细节与踩坑记录](#工程细节与踩坑记录)
 - [快速部署](#快速部署)
 - [配置与按需开关](#配置与按需开关)
 - [更新与卸载](#更新与卸载)
@@ -90,31 +89,12 @@ LiteOps 拆成 **核心通用模块** 与 **可选扩展模块**。通过 `confi
 
 ## 技术底座
 
-- **后端**：Python 3 标准库（`http.server.ThreadingHTTPServer`、`sqlite3` WAL、`hashlib.scrypt`、`pty` / `termios` / `fcntl`、`select`、`gzip`）。不引入 Flask、FastAPI、psutil 或任何第三方 wheel。
-- **前端**：原生 HTML / CSS / ES6 JS，无构建流程、无外部 CDN 请求、全部静态资源开启内存 gzip 缓存与 ETag。
-  - `charts.js`：1:1 容器实测宽度 SVG 图表（面积折线图、多用户堆叠柱状图、带原位选中状态更新的环形图）。
-  - `term.js`：轻量 VT100 / ANSI 终端渲染器（支持 256 色、备用屏幕、剪贴板粘贴与自适应行列数）。
-  - `qr.js`：内嵌 Reed-Solomon 编码的离线 SVG 二维码生成器。
-- **数据存储**：单文件 SQLite（WAL 模式，`/var/lib/liteops/ops.db`），存放 30 天滚动指标、GeoIP 缓存、IP 流量事件与操作审计日志。
-
----
-
-## 工程细节与踩坑记录
-
-以下是几个在 1C1G Debian 12 环境下遇到的具体问题与处理方式：
-
-1. **零 fork `/proc` 扫描 + 批量 `systemctl show`**
-   每几秒轮询如果反复 `subprocess.run(["ps", ...])` 或逐个调用 `systemctl`，在 1C1G 机器上会造成明显抖动。`collectors/services.py` 直接读取 `/proc/<pid>/{stat,status,cmdline}` 汇总进程内存与运行时长，再通过单次 `systemctl show unit1 unit2 ...` 批量取状态。
-2. **cgroup v2 `MemoryHigh` 计数与提权边界**
-   Linux cgroup v2 会把文件页缓存和子进程内存一起算进 `MemoryCurrent`。如果把 `MemoryHigh` 压得太死（例如 48M），触发 `sudo` 或 SQLite 读盘时会被内核严重限速。`deploy/liteops.service` 默认给到 `MemoryHigh=110M` / `MemoryMax=140M` / `MemorySwapMax=0`，给页缓存留出余量，同时禁止占用 Swap。同时显式保持 `NoNewPrivileges=no`，避免隐式安全指令破坏 `sudo` 的 setuid 位；安装脚本也会检查 `/etc/hosts` 是否包含本机主机名，防止 `sudo` 每次执行都卡在 DNS 查询上。
-3. **PTY Web SSH 的控制终端 (`TIOCSCTTY`) 与正常关闭握手**
-   在 `pty.openpty()` 里直接传 `start_new_session=True` 启动 `/usr/bin/ssh` 会导致 OpenSSH 无法打开 `/dev/tty` 弹出密码提示。`actions/ssh_ws.py` 通过 `preexec_fn` 显式调用 `os.setsid()` 和 `fcntl.ioctl(slave_fd, termios.TIOCSCTTY, 0)` 绑定控制终端，并在收到 WebSocket Close 帧时回发状态码 `1000`（Normal Closure），消除断开时的误报。
-4. **HTTP/1.1 Keep-Alive 请求体对齐**
-   标准库 `ThreadingHTTPServer` 启用 HTTP/1.1 长连接时，如果某个 POST 接口在未读完请求体时直接返回 401/403 或 200，残留在缓冲区里的 `{}` 会污染同一条 TCP 连接上的下一个请求。`server.py` 在所有 `>= 400` 响应中强制 `Connection: close`，并对无参数 POST 统一排空小请求体。
-5. **Nginx `limit_req_zone` 加载顺序**
-   `deploy/nginx-rate-limit.conf.example` 建议命名为 `00-liteops-rate-limit.conf`，确保按字母顺序早于引用 `zone=liteops_login` 的站点配置被加载。
-6. **短期 IP 证书与双栈 WARP 探测**
-   Let's Encrypt IP 证书有效期只有 6 天，固定按 14 天告警会一直亮黄灯；`helper.py` 会按证书总生命周期自动分流（总时长 `<= 10` 天时在 `< 48h` 预警，常规证书 `< 14` 天预警）。WARP IPv4 出口则通过 `https://1.1.1.1/cdn-cgi/trace` 单独探测，避免双栈 Wireproxy 只返回 IPv6 地址。
+- **后端**：Python 3 标准库（`ThreadingHTTPServer`、`sqlite3` WAL、`hashlib.scrypt`、`pty`/`termios`、`select`、`gzip`），零第三方包依赖。直接读取 `/proc` 配合单次批量 `systemctl show` 降低轮询开销，并通过 `systemd` cgroup v2（`MemoryHigh=110M` / `MemoryMax=140M` / `MemorySwapMax=0`）限制资源上限。
+- **前端**：原生 HTML / CSS / ES6 JS，无构建流程、无外部 CDN 请求，静态资源启用内存 gzip 缓存与 ETag。
+  - `charts.js`：按容器宽度 1:1 渲染的交互式 SVG 图表（折线图、多用户堆叠柱状图、环形占比图）。
+  - `term.js`：轻量 VT100 / ANSI 终端（支持 256 色、备用屏幕、剪贴板粘贴与自适应行列数）。
+  - `qr.js`：内置 Reed-Solomon 编码的离线 SVG 二维码生成。
+- **数据存储**：单文件 SQLite（WAL 模式，`/var/lib/liteops/ops.db`），存放 30 天滚动指标、GeoIP 缓存、IP 流量事件与操作审计。
 
 ---
 

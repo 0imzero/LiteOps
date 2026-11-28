@@ -71,18 +71,9 @@ LiteOps splits functionality into **core Linux modules** and **optional modules*
 
 ## Tech Stack
 
-- **Backend**: Pure Python 3 stdlib (`ThreadingHTTPServer`, `sqlite3` WAL, `hashlib.scrypt`, `pty`/`termios`/`fcntl`, `select`, `gzip`). Zero runtime pip dependencies.
+- **Backend**: Pure Python 3 stdlib (`ThreadingHTTPServer`, `sqlite3` WAL, `hashlib.scrypt`, `pty`/`termios`, `select`, `gzip`) with zero pip dependencies. Reads `/proc` directly with a single batched `systemctl show` call, capped via `systemd` cgroup v2 (`MemoryHigh=110M`, `MemoryMax=140M`, `MemorySwapMax=0`).
 - **Frontend**: Vanilla HTML/CSS/ES6 JS (~35 KB gzipped total), no bundler, no CDN calls. Includes custom 1:1 native-scale SVG charts (`charts.js`), VT100/ANSI emulator (`term.js`), and offline Reed-Solomon SVG QR generator (`qr.js`).
-
-## Engineering Notes
-
-Implementation details from running on a 1 vCPU / 1 GB Debian 12 VPS:
-
-1. **Zero-fork `/proc` scanning + batched `systemctl show`**: Avoids spawning repeated `ps` / `systemctl` subprocesses on 1-vCPU boxes.
-2. **cgroup v2 `MemoryHigh` accounting**: Linux cgroup v2 counts page cache and short-lived helper processes inside `MemoryCurrent`. `deploy/liteops.service` sets `MemoryHigh=110M`, `MemoryMax=140M`, `MemorySwapMax=0`, `CPUQuota=60%`, and `NoNewPrivileges=no` (required for setuid `sudo` to `helper.py`), while `install.sh` ensures `127.0.1.1 <hostname>` exists in `/etc/hosts` so `sudo` never stalls on DNS.
-3. **PTY Controlling Terminal (`TIOCSCTTY`)**: Spawning `/usr/bin/ssh` attaches the slave PTY via `os.setsid()` + `TIOCSCTTY` ioctl so OpenSSH prompts `/dev/tty` reliably, and replies with WebSocket Close `1000` on disconnect.
-4. **HTTP/1.1 Keep-Alive hygiene**: Closes connections on `status >= 400` and drains small POST bodies so unread JSON never desynchronizes keep-alive streams.
-5. **Short-lived IP SSL certs & dual-stack WARP probing**: Certs with `<= 10d` total lifetime warn at `< 48h` instead of `< 14d`; IPv4 WARP egress probes `1.1.1.1/cdn-cgi/trace` directly over SOCKS5.
+- **Storage**: Single-file SQLite WAL (`/var/lib/liteops/ops.db`) for 30-day rolling metrics, GeoIP cache, IP traffic events, and audit logs.
 
 ---
 
