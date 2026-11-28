@@ -1443,9 +1443,175 @@
     </table>`;
   }
 
-  /* Web SSH Terminal (with verified-OK local browser password remember) */
+  /* Web SSH Terminal (with verified-OK local browser password remember & custom quick commands) */
   const SSH_PWD_STORE_KEY = "liteops_ssh_saved_v1";
+  const SSH_CMD_STORE_KEY = "liteops_ssh_cmds_v1";
+  const DEFAULT_SSH_CMDS = [
+    { name: "内存与磁盘", cmd: "free -m && df -h /", autoEnter: true },
+    { name: "服务状态", cmd: "systemctl status", autoEnter: true },
+    { name: "监听端口", cmd: "ss -tulnp", autoEnter: true },
+    { name: "Nginx 校验", cmd: "nginx -t", autoEnter: true },
+  ];
   const ANSI_STRIP_RE = /\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g;
+
+  function loadSshQuickCmds() {
+    try {
+      const raw = localStorage.getItem(SSH_CMD_STORE_KEY);
+      if (!raw) return DEFAULT_SSH_CMDS.map((x) => Object.assign({}, x));
+      const arr = JSON.parse(raw);
+      if (!Array.isArray(arr)) return DEFAULT_SSH_CMDS.map((x) => Object.assign({}, x));
+      return arr
+        .filter((x) => x && typeof x.name === "string" && typeof x.cmd === "string" && x.name.trim() && x.cmd.trim())
+        .map((x) => ({ name: x.name.trim(), cmd: x.cmd, autoEnter: x.autoEnter !== false }));
+    } catch (_) {
+      return DEFAULT_SSH_CMDS.map((x) => Object.assign({}, x));
+    }
+  }
+
+  function saveSshQuickCmds(list) {
+    try {
+      localStorage.setItem(SSH_CMD_STORE_KEY, JSON.stringify(list));
+    } catch (_) {}
+  }
+
+  function renderSshQuickCmds() {
+    const host = $("ssh-quick-list");
+    if (!host) return;
+    const cmds = loadSshQuickCmds();
+    host.innerHTML = cmds
+      .map(
+        (c, idx) =>
+          `<button type="button" class="btn btn-ghost btn-xs ssh-quick" data-cmd-idx="${idx}" title="${esc(c.cmd)}${c.autoEnter ? "" : "（仅输入，不自动回车）"}">${esc(c.name)}</button>`
+      )
+      .join("");
+    host.querySelectorAll(".ssh-quick").forEach((b) => {
+      b.onclick = () => {
+        const item = cmds[Number(b.getAttribute("data-cmd-idx"))];
+        if (!item) return;
+        if (state.sshWs && state.sshWs.readyState === WebSocket.OPEN) {
+          const payload = item.cmd + (item.autoEnter ? "\r" : "");
+          state.sshWs.send(JSON.stringify({ type: "input", data: payload }));
+          if (state.term) state.term.focus();
+          toast(item.autoEnter ? `已发送：${item.name}` : `已填入命令行：${item.name}`, "ok");
+        } else {
+          toast("请先连接 SSH", "warn");
+        }
+      };
+    });
+  }
+
+  function openSshCmdManagerModal() {
+    const renderBody = () => {
+      const cmds = loadSshQuickCmds();
+      const listHtml = cmds.length
+        ? cmds
+            .map(
+              (c, idx) => `<div class="cmd-mgr-item">
+                <div class="cmd-mgr-info">
+                  <div><strong>${esc(c.name)}</strong> <span class="badge">${c.autoEnter ? "自动回车" : "仅填入"}</span></div>
+                  <div class="cmd-mgr-code mono">${esc(c.cmd)}</div>
+                </div>
+                <div class="btn-row">
+                  <button type="button" class="btn btn-ghost btn-xs" data-cmd-edit="${idx}">编辑</button>
+                  <button type="button" class="btn btn-danger btn-xs" data-cmd-del="${idx}">删除</button>
+                </div>
+              </div>`
+            )
+            .join("")
+        : `<div class="muted" style="text-align:center;padding:18px">暂无快捷命令，请在上方添加</div>`;
+
+      openModal(
+        "自定义快捷命令",
+        `<form id="ssh-cmd-form" class="cmd-mgr-form">
+          <div class="cmd-mgr-row">
+            <input id="cmd-inp-name" type="text" class="input input-sm" style="width:100%" maxlength="24" placeholder="按钮名称（如：WARP 日志）" required>
+            <input id="cmd-inp-val" type="text" class="input input-sm mono" style="width:100%" maxlength="300" placeholder="命令内容（如：tail -n 30 /var/log/warp-gemini-watchdog.log）" required>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <label class="ssh-check"><input id="cmd-inp-enter" type="checkbox" checked><span>点击后自动回车执行</span></label>
+            <div class="btn-row">
+              <button id="cmd-btn-cancel-edit" type="button" class="btn btn-ghost btn-sm hidden">取消编辑</button>
+              <button id="cmd-btn-submit" type="submit" class="btn btn-primary btn-sm">添加命令</button>
+            </div>
+          </div>
+        </form>
+        <div class="cmd-mgr-list">${listHtml}</div>`,
+        `<button id="cmd-btn-reset" type="button" class="btn btn-ghost btn-sm">恢复默认</button><button id="cmd-btn-done" type="button" class="btn btn-primary btn-sm">完成</button>`
+      );
+
+      let editIdx = -1;
+      const nameEl = $("cmd-inp-name");
+      const valEl = $("cmd-inp-val");
+      const enterEl = $("cmd-inp-enter");
+      const subBtn = $("cmd-btn-submit");
+      const cancelBtn = $("cmd-btn-cancel-edit");
+
+      $("ssh-cmd-form").onsubmit = (e) => {
+        e.preventDefault();
+        const name = nameEl.value.trim();
+        const cmd = valEl.value.trim();
+        if (!name || !cmd) return;
+        const next = loadSshQuickCmds();
+        const entry = { name, cmd, autoEnter: !!enterEl.checked };
+        if (editIdx >= 0 && editIdx < next.length) {
+          next[editIdx] = entry;
+          toast(`已更新快捷命令：${name}`, "ok");
+        } else {
+          next.push(entry);
+          toast(`已添加快捷命令：${name}`, "ok");
+        }
+        saveSshQuickCmds(next);
+        renderSshQuickCmds();
+        renderBody();
+      };
+
+      cancelBtn.onclick = () => {
+        editIdx = -1;
+        nameEl.value = "";
+        valEl.value = "";
+        enterEl.checked = true;
+        subBtn.textContent = "添加命令";
+        cancelBtn.classList.add("hidden");
+      };
+
+      $("modal-body").querySelectorAll("[data-cmd-edit]").forEach((btn) => {
+        btn.onclick = () => {
+          const i = Number(btn.getAttribute("data-cmd-edit"));
+          const cur = loadSshQuickCmds()[i];
+          if (!cur) return;
+          editIdx = i;
+          nameEl.value = cur.name;
+          valEl.value = cur.cmd;
+          enterEl.checked = cur.autoEnter !== false;
+          subBtn.textContent = "保存修改";
+          cancelBtn.classList.remove("hidden");
+          nameEl.focus();
+        };
+      });
+
+      $("modal-body").querySelectorAll("[data-cmd-del]").forEach((btn) => {
+        btn.onclick = () => {
+          const i = Number(btn.getAttribute("data-cmd-del"));
+          const next = loadSshQuickCmds();
+          const removed = next.splice(i, 1)[0];
+          saveSshQuickCmds(next);
+          renderSshQuickCmds();
+          if (removed) toast(`已删除：${removed.name}`, "ok");
+          renderBody();
+        };
+      });
+
+      $("cmd-btn-reset").onclick = () => {
+        localStorage.removeItem(SSH_CMD_STORE_KEY);
+        renderSshQuickCmds();
+        toast("已恢复默认快捷命令", "ok");
+        renderBody();
+      };
+      $("cmd-btn-done").onclick = closeModal;
+    };
+
+    renderBody();
+  }
 
   function sshTargetKey() {
     const user = ($("ssh-user") && $("ssh-user").value.trim()) || "root";
@@ -1502,6 +1668,7 @@
 
   function initSshTerminal() {
     syncSshSavedUI();
+    renderSshQuickCmds();
     if (!state.term) {
       state.term = new window.MiniTerm($("ssh-terminal-host"), {
         onData: (data) => {
@@ -2177,18 +2344,9 @@
         toast("终端已清屏", "ok");
       }
     };
-    document.querySelectorAll(".ssh-quick").forEach((b) => {
-      b.onclick = () => {
-        const cmd = b.getAttribute("data-cmd");
-        if (state.sshWs && state.sshWs.readyState === WebSocket.OPEN) {
-          state.sshWs.send(JSON.stringify({ type: "input", data: cmd }));
-          if (state.term) state.term.focus();
-          toast(`已发送：${b.textContent}`, "ok");
-        } else {
-          toast("请先连接 SSH", "warn");
-        }
-      };
-    });
+    if ($("btn-ssh-cmd-manage")) {
+      $("btn-ssh-cmd-manage").onclick = openSshCmdManagerModal;
+    }
     document.querySelectorAll(".ssh-key").forEach((b) => {
       b.onclick = () => {
         const key = b.getAttribute("data-key");

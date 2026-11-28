@@ -2,7 +2,7 @@
 
 [English](./README_EN.md) | **简体中文**
 
-[![Version](https://img.shields.io/badge/version-1.1.0-blue.svg)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.2.0-blue.svg)](./CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.10%2B%20stdlib-3776AB.svg)](https://www.python.org/)
 [![Dependencies](https://img.shields.io/badge/runtime%20deps-0-brightgreen.svg)](#技术底座)
@@ -73,7 +73,7 @@
 - **服务监控与受控重启**：查看配置清单内 `systemd` 服务状态、PID、RSS、运行时长与近期 `journalctl` 日志；支持带 30 秒冷却与并发锁的安全重启（重启 Nginx 前先执行 `nginx -t`）。
 - **只读文件树浏览器**：类 IDE 三栏布局（可折叠目录树 + 文件列表 + 带行号预览），内置敏感文件黑名单与密钥行自动脱敏。
 - **主机全维度信息**：展示系统/内核、网卡/路由/DNS、`sysctl`、挂载点、已安装组件版本及可搜索/排序的进程表。
-- **内置 Web SSH 终端**：纯标准库 RFC 6455 WebSocket + PTY OpenSSH 终端，支持深色/浅色主题自适应、`Ctrl+V` / 右键 / 按钮粘贴、浏览器本地记住密码（登录验证通过后生效、不上传服务端）、快捷命令栏、15 分钟闲置断开和审计记录。
+- **内置 Web SSH 终端**：纯标准库 RFC 6455 WebSocket + PTY OpenSSH 终端，支持深色/浅色主题自适应、`Ctrl+V` / 右键 / 按钮粘贴、浏览器本地记住密码（登录验证通过后生效、不上传服务端）、自定义快捷命令管理（支持新增/编辑/删除与自动回车选项）、15 分钟闲置断开和审计记录。
 - **安全与审计视图**：核对关键监听端口、SSL 证书到期倒计时（兼容 6 天短期 IP 证书）、`fail2ban` 封禁统计、近 24 小时 SSH 失败次数以及所有面板写入操作审计。
 
 ---
@@ -112,7 +112,7 @@ cd LiteOps
 sudo bash scripts/install.sh
 
 # 方式 2：精简系统未安装 git 时，直接拉取 Release 压缩包
-mkdir -p LiteOps && curl -fsSL https://github.com/0imzero/LiteOps/archive/refs/tags/v1.1.0.tar.gz | tar -xz --strip-components=1 -C LiteOps
+mkdir -p LiteOps && curl -fsSL https://github.com/0imzero/LiteOps/archive/refs/tags/v1.2.0.tar.gz | tar -xz --strip-components=1 -C LiteOps
 cd LiteOps && sudo bash scripts/install.sh
 ```
 

@@ -5,6 +5,13 @@ All notable changes to LiteOps will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-11-28
+
+### Added
+- **Customizable Web SSH Quick Commands**:
+  - Added a **`+ 自定义`** manager modal in the Web SSH command bar to add, edit, delete, or reset custom quick commands (saved locally in browser `localStorage`).
+  - Supports toggling **auto-Enter** per command so template commands can either run immediately or fill the terminal prompt for extra arguments.
+
 ## [1.1.0] - 2026-11-28
 
 ### Added

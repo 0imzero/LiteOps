@@ -433,10 +433,8 @@
 
             <div class="ssh-cmdbar">
               <span class="muted">快捷命令</span>
-              <button class="btn btn-ghost btn-xs ssh-quick" data-cmd="free -m && df -h /&#13;">内存与磁盘</button>
-              <button class="btn btn-ghost btn-xs ssh-quick" data-cmd="systemctl status&#13;">服务状态</button>
-              <button class="btn btn-ghost btn-xs ssh-quick" data-cmd="ss -tulnp&#13;">监听端口</button>
-              <button class="btn btn-ghost btn-xs ssh-quick" data-cmd="nginx -t&#13;">Nginx 校验</button>
+              <div id="ssh-quick-list" class="btn-row"></div>
+              <button id="btn-ssh-cmd-manage" type="button" class="btn btn-ghost btn-xs" title="新增、编辑或删除自定义快捷命令">+ 自定义</button>
               <span class="muted" style="margin-left:auto">按键</span>
               <button class="btn btn-ghost btn-xs ssh-key" data-key="&#9;">Tab</button>
               <button class="btn btn-ghost btn-xs ssh-key" data-key="&#27;">Esc</button>
