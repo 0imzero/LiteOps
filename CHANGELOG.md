@@ -5,6 +5,12 @@ All notable changes to LiteOps will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.1] - 2026-11-28
+
+### Fixed
+- Hydrate topbar host/uptime/IP and sidebar status badges immediately on initial page load or refresh on any non-overview tab (fixes `--` placeholders appearing in the header after refreshing on sub-pages).
+- Keep topbar uptime refreshed periodically while working in non-overview tabs.
+
 ## [1.2.0] - 2026-11-28
 
 ### Added

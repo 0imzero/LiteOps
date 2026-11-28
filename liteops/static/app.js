@@ -366,6 +366,14 @@
     $("login-password").focus();
   }
 
+  function hydrateShellChrome() {
+    // Ensure topbar host/uptime/IP and sidebar status badges are always populated even when refreshing on a sub-page
+    if (state.tab !== "overview") refreshLive();
+    if (state.tab !== "overview" && state.tab !== "services") refreshServices();
+    if (state.modules.warp && state.tab !== "overview" && state.tab !== "warp") refreshWarp(false);
+    if (state.modules.xui && state.tab !== "overview" && state.tab !== "users") refreshAbuseAnalytics();
+  }
+
   function showApp() {
     state.authenticated = true;
     $("login-screen").classList.add("hidden");
@@ -373,6 +381,7 @@
     applyModules();
     syncSettingsUI();
     routeFromHash();
+    hydrateShellChrome();
     startPolling();
   }
 
@@ -465,6 +474,7 @@
       if (state.modules.xui && (state.tab === "overview" || state.tab === "users")) refreshUsers(false);
     }, 15000);
     state.slowTimer = setInterval(() => {
+      if (state.tab !== "overview") refreshLive();
       if (state.modules.warp && (state.tab === "overview" || state.tab === "warp")) refreshWarp(false);
       if (state.modules.xui && state.tab === "users") refreshAbuseAnalytics();
     }, 60000);
