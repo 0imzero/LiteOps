@@ -5,6 +5,18 @@ All notable changes to LiteOps will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-11-28
+
+### Added
+- **WARP Gemini Self-Healing Watchdog (`extras/warp-gemini-watchdog.py` + `extras/cron-warp-gemini-watchdog`)**:
+  - Configurable, pure-stdlib Python watchdog that probes Gemini region eligibility through local Wireproxy every 5 minutes and automatically rotates Cloudflare WARP WireGuard endpoints whenever mislocated (e.g. `CHN`/`HKG`) or unreachable.
+  - Preserves dual-stack IPv6 lines in `proxy.conf`, guards against overlapping runs with `flock`, auto-trims logs, supports `--dry-run` / CLI & env overrides, and restores the original config if all candidates fail.
+  - Integrated as an **opt-in** prompt (default `N`) in `scripts/install.sh` only when `/etc/wireguard/proxy.conf` is detected — zero overhead on general Linux VPSes or nodes that do not need WARP.
+- **3X-UI Subscription Traffic Header Sync (`extras/sync-sub-info.sh` + `extras/sub-sync.conf.example` + `extras/cron-sync-sub-info`)**:
+  - Config-driven Bash companion that syncs `Subscription-Userinfo` headers from native 3X-UI subscriptions into Nginx `.inc` snippets every 5 minutes so customized Clash profiles keep showing live quota & reset dates.
+- **Proxy Stack Templates**:
+  - Added sanitized reference templates for Nginx multi-user Clash hosting (`extras/nginx-sub.conf.example`), 3X-UI/Xray WARP AI domain routing (`extras/xray-warp-routing.json.example`), and a `ipv6: false` Clash profile (`extras/clash.yaml.example`), documented in `docs/proxy-setup.md`.
+
 ## [1.2.1] - 2026-11-28
 
 ### Fixed

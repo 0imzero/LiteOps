@@ -106,3 +106,51 @@ LiteOps 在这套架构里负责：
 - `xui.sync_script` 与 `warp.watchdog_script` 为可选字段；留空时面板会自动隐藏对应的「同步订阅」/「切换节点」按钮，仅展示只读状态。
 - `clash_editor.require_ipv6_false` 设为 `false` 可关闭保存时的 `ipv6: false` 强制校验。
 - `warp.probe_gemini` 设为 `false` 可仅监控 WARP 双栈出口与延迟，不探测 Gemini 地区码。
+
+---
+
+## 4. 配套自动化脚本与模板（`extras/`）
+
+仓库的 [`extras/`](../extras/) 目录内置了完整开箱即用的代理运维配套脚本与脱敏配置模板，均**默认关闭 / 按需启用**，不会给不使用 WARP 或 3X-UI 的普通 VPS 增加任何后台负担：
+
+| 文件 | 作用 | 安装位置 |
+| --- | --- | --- |
+| [`extras/warp-gemini-watchdog.py`](../extras/warp-gemini-watchdog.py) | **WARP Gemini 自动防送中自愈看门狗**：定时经本地 Wireproxy 探测 Gemini 地区码；被判 `CHN`/`HKG` 等受限地区或超时后自动轮换 WARP Endpoint 并重启 `wireproxy`，始终保留 IPv6 双栈，全部失败时回滚原配置 | `/usr/local/bin/warp-gemini-watchdog.py` (`0755`) |
+| [`extras/cron-warp-gemini-watchdog`](../extras/cron-warp-gemini-watchdog) | 每 5 分钟运行一次 WARP 看门狗的 cron 配置 | `/etc/cron.d/warp-gemini-watchdog` (`0644`) |
+| [`extras/sync-sub-info.sh`](../extras/sync-sub-info.sh) | **3X-UI 订阅流量响应头同步脚本**：拉取 3X-UI 原生订阅的 `Subscription-Userinfo` 写入 Nginx `.inc`，让魔改后的静态 `clash.yaml` 在客户端依然实时显示流量与重置日 | `/usr/local/bin/sync-sub-info.sh` (`0755`) |
+| [`extras/sub-sync.conf.example`](../extras/sub-sync.conf.example) | 供 `sync-sub-info.sh` 读取的多账号订阅映射配置示例 | `/etc/liteops/sub-sync.conf` (`0640`) |
+| [`extras/cron-sync-sub-info`](../extras/cron-sync-sub-info) | 每 5 分钟同步一次订阅流量头的 cron 配置 | `/etc/cron.d/sync-sub-info` (`0644`) |
+| [`extras/nginx-sub.conf.example`](../extras/nginx-sub.conf.example) | Nginx 8443 端口托管多用户 Clash 订阅 + 挂载 LiteOps `/admin/` 示例 | `/etc/nginx/conf.d/sub.conf` |
+| [`extras/xray-warp-routing.json.example`](../extras/xray-warp-routing.json.example) | 3X-UI / Xray 出站与路由规则片段：把 Gemini / Google AI / OpenAI / Claude 流量转入本地 Wireproxy (`127.0.0.1:40000`) | 合并至 3X-UI 面板 Xray 模板 |
+| [`extras/clash.yaml.example`](../extras/clash.yaml.example) | 带 `ipv6: false` 防泄漏和国内外分流的 Clash / Mihomo 订阅示例 | `/var/www/sub/<user>/clash.yaml` |
+
+### 4.1 单独启用 WARP Gemini 自愈看门狗
+
+> **建议何时开启？** 如果你的节点（常见于日本、香港、新加坡广播 IP 或部分低价 VPS）通过 WARP 出口访问 Gemini 仍偶发“送中”（被判 `CHN` / `HKG`），推荐开启；如果节点原生 IP 本身就能稳定直连 Gemini，或服务器未装 Wireproxy，保持关闭即可。
+
+```bash
+sudo cp extras/warp-gemini-watchdog.py /usr/local/bin/warp-gemini-watchdog.py
+sudo chmod 0755 /usr/local/bin/warp-gemini-watchdog.py
+sudo cp extras/cron-warp-gemini-watchdog /etc/cron.d/warp-gemini-watchdog
+sudo chmod 0644 /etc/cron.d/warp-gemini-watchdog
+
+# 先做一次只读探测验证（不改配置）
+sudo python3 /usr/local/bin/warp-gemini-watchdog.py --dry-run
+```
+
+脚本支持通过命令行参数或环境变量（`WARP_PROXY_CONF`、`WARP_SOCKS_ADDR`、`WARP_ENDPOINTS`、`WARP_BLOCKED_REGIONS`）覆盖默认路径与 Endpoint 列表；在 `/etc/liteops/config.json` 中配置 `warp.watchdog_script` 后，即可在 LiteOps 的「WARP 解锁」页查看日志并手动一键触发自愈。
+
+### 4.2 单独启用 3X-UI 订阅流量头同步
+
+```bash
+sudo cp extras/sync-sub-info.sh /usr/local/bin/sync-sub-info.sh
+sudo chmod 0755 /usr/local/bin/sync-sub-info.sh
+sudo cp extras/sub-sync.conf.example /etc/liteops/sub-sync.conf
+sudo chmod 0640 /etc/liteops/sub-sync.conf
+# 编辑 /etc/liteops/sub-sync.conf 填入你的 3X-UI 原生订阅 URL 与对应 .inc 路径
+sudo cp extras/cron-sync-sub-info /etc/cron.d/sync-sub-info
+sudo chmod 0644 /etc/cron.d/sync-sub-info
+
+# 手动测试一次
+sudo /usr/local/bin/sync-sub-info.sh
+```

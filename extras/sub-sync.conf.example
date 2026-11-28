@@ -1,0 +1,7 @@
+# Copy to /etc/liteops/sub-sync.conf (chmod 0640 root:root)
+# Format: <3X-UI_NATIVE_SUB_URL>|<NGINX_INC_FILE>|<FALLBACK_TOTAL_BYTES_IF_UNLIMITED>
+#
+# Examples (replace with your own 3X-UI subscription URLs and byte quotas):
+# 500 GiB = 536870912000, 100 GiB = 107374182400, 1 TiB = 1099511627776
+https://ops.example.com:2096/your-sub-path/alice_token|/etc/nginx/conf.d/sub_info_alice.inc|536870912000
+https://ops.example.com:2096/your-sub-path/bob_token|/etc/nginx/conf.d/sub_info_bob.inc|107374182400

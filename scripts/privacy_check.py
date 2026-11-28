@@ -25,14 +25,21 @@ PRIVATE_KEY_RE = re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----")
 SCRYPT_HASH_RE = re.compile(r"scrypt\$[A-Za-z0-9+/=]{12,}\$[A-Za-z0-9+/=]{20,}")
 IPV4_RE = re.compile(r"(?<![/.])\b(\d{1,3}(?:\.\d{1,3}){3})\b(?![/.])")
 
-# Public example / DNS / Cloudflare WARP documentation IPs explicitly permitted
+# Public example / DNS / Cloudflare WARP Anycast documentation IPs explicitly permitted
 ALLOWED_PUBLIC_IPS = {
     "1.1.1.1",
     "1.0.0.1",
     "8.8.8.8",
     "8.8.4.4",
+    "223.5.5.5",
+    "119.29.29.29",
     "162.159.192.1",
     "162.159.192.5",
+    "162.159.195.1",
+    "188.114.96.1",
+    "188.114.97.1",
+    "188.114.98.1",
+    "188.114.99.1",
 }
 
 

@@ -2,7 +2,7 @@
 
 [English](./README_EN.md) | **简体中文**
 
-[![Version](https://img.shields.io/badge/version-1.2.1-blue.svg)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.3.0-blue.svg)](./CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.10%2B%20stdlib-3776AB.svg)](https://www.python.org/)
 [![Dependencies](https://img.shields.io/badge/runtime%20deps-0-brightgreen.svg)](#技术底座)
@@ -63,9 +63,9 @@
 
 ### 代理运维套件（3X-UI + Clash + WARP 解锁）
 
-- **3X-UI 多用户流量与防共享（`xui`）**：只读查询 `x-ui.db`，展示多账号月度用量、配额进度、订阅链接与离线二维码、入站节点统计；每分钟按活跃 IP 拆分流量增量并缓存 GeoIP 归属地，提供交互式环形占比图、分时段堆叠柱状图，以及跨省并发多 IP 异常识别。
-- **Clash 订阅在线编辑与回滚（`clash_editor`）**：在线维护托管的 `clash.yaml`，保存前校验 SHA256（防并发覆盖）、YAML 语法以及 `ipv6: false` 规则（防止客户端本地 IPv6 泄漏影响分流解锁），原子写入并自动保留最近 10 份备份供一键回滚。
-- **WARP 双栈与 Google / Gemini 解锁监控（`warp`）**：许多日本/海外低价 VPS 的广播 IP 容易被 Google 误判为中国地区（即“送中”），导致 Gemini 等服务直接提示地区不支持。常见做法是通过本地 Wireproxy 套一层 Cloudflare WARP 专门接管 AI 域名分流。本模块实时监测本地 SOCKS5 延迟、IPv4/IPv6 双栈出口、Cloudflare Trace 节点与 Gemini 地区码，支持查看巡检日志并一键触发自定义切换脚本。
+- **3X-UI 多用户流量与防共享（`xui`）**：只读查询 `x-ui.db`，展示多账号月度用量、配额进度、订阅链接与离线二维码、入站节点统计；每分钟按活跃 IP 拆分流量增量并缓存 GeoIP 归属地，提供交互式环形占比图、分时段堆叠柱状图，以及跨省并发多 IP 异常识别。配套提供 [`extras/sync-sub-info.sh`](./extras/sync-sub-info.sh) 将 3X-UI 流量响应头定时同步到 Nginx 静态 Clash 订阅。
+- **Clash 订阅在线编辑与回滚（`clash_editor`）**：在线维护托管的 `clash.yaml`，保存前校验 SHA256（防并发覆盖）、YAML 语法以及 `ipv6: false` 规则（防止客户端本地 IPv6 泄漏影响分流解锁），原子写入并自动保留最近 10 份备份供一键回滚。配套提供 [`extras/clash.yaml.example`](./extras/clash.yaml.example) 与 [`extras/nginx-sub.conf.example`](./extras/nginx-sub.conf.example)。
+- **WARP 双栈监控与 Gemini 自动防送中自愈（`warp`）**：许多日本/亚太低价 VPS 的广播 IP 容易被 Google 误判为中国地区（即“送中”），导致 Gemini 等服务提示地区不支持。常见做法是通过本地 Wireproxy 套一层 Cloudflare WARP 专门接管 AI 域名分流（参考 [`extras/xray-warp-routing.json.example`](./extras/xray-warp-routing.json.example)）。本模块实时监测本地 SOCKS5 延迟、IPv4/IPv6 双栈出口、Cloudflare Trace 节点与 Gemini 地区码；并内置可选的 [`extras/warp-gemini-watchdog.py`](./extras/warp-gemini-watchdog.py) 自愈看门狗（默认关闭、按需启用，每 5 分钟巡检并在被送中时自动轮换 WARP Endpoint、保留 IPv6 双栈且失败自动回滚）。
 
 ### 核心 Linux 运维模块（任意 VPS 通用）
 
@@ -112,7 +112,7 @@ cd LiteOps
 sudo bash scripts/install.sh
 
 # 方式 2：精简系统未安装 git 时，直接拉取 Release 压缩包
-mkdir -p LiteOps && curl -fsSL https://github.com/0imzero/LiteOps/archive/refs/tags/v1.2.1.tar.gz | tar -xz --strip-components=1 -C LiteOps
+mkdir -p LiteOps && curl -fsSL https://github.com/0imzero/LiteOps/archive/refs/tags/v1.3.0.tar.gz | tar -xz --strip-components=1 -C LiteOps
 cd LiteOps && sudo bash scripts/install.sh
 ```
 

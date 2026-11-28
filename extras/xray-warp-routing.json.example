@@ -1,0 +1,34 @@
+{
+  "_comment": "Merge the `warp-socks` outbound and AI routing rule into your 3X-UI / Xray template (Panel Settings -> Xray Configuration). Keep Wireproxy listening on 127.0.0.1:40000 with dual-stack IPv6 enabled.",
+  "outbounds_snippet": [
+    {
+      "tag": "warp-socks",
+      "protocol": "socks",
+      "settings": {
+        "servers": [
+          {
+            "address": "127.0.0.1",
+            "port": 40000
+          }
+        ]
+      }
+    }
+  ],
+  "routing_rules_snippet": [
+    {
+      "type": "field",
+      "outboundTag": "warp-socks",
+      "domain": [
+        "geosite:google-gemini",
+        "geosite:openai",
+        "geosite:anthropic",
+        "domain:gemini.google.com",
+        "domain:aistudio.google.com",
+        "domain:generativelanguage.googleapis.com",
+        "domain:ai.google.dev",
+        "domain:notebooklm.google.com",
+        "domain:labs.google"
+      ]
+    }
+  ]
+}

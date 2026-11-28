@@ -66,6 +66,13 @@ if [[ -z "${LITEOPS_ENABLE_WARP:-}" && "${HAS_WARP}" == "true" ]]; then
   [[ "${ans:-Y}" =~ ^[Nn]$ ]] && ENABLE_WARP="false" || ENABLE_WARP="true"
 fi
 
+INSTALL_WARP_WATCHDOG="${LITEOPS_INSTALL_WARP_WATCHDOG:-false}"
+if [[ -z "${LITEOPS_INSTALL_WARP_WATCHDOG:-}" && "${ENABLE_WARP}" == "true" ]]; then
+  echo "  (Optional: recommended for JP/APAC/broadcast-IP VPSes where Google mislocates IPs to CHN/HKG; skip if you don't use WARP for Gemini.)"
+  read -r -p "Install WARP Gemini self-healing watchdog (cron every 5 min)? [y/N]: " ans
+  [[ "${ans:-N}" =~ ^[Yy]$ ]] && INSTALL_WARP_WATCHDOG="true" || INSTALL_WARP_WATCHDOG="false"
+fi
+
 ADMIN_PASS="${LITEOPS_PASSWORD:-}"
 if [[ -z "${ADMIN_PASS}" ]]; then
   while true; do
@@ -96,15 +103,36 @@ chmod 0755 "${INSTALL_DIR}/liteops/helper.py"
 chown -R liteops:liteops "${DATA_DIR}" "${LOG_DIR}"
 chmod 0750 "${DATA_DIR}" "${LOG_DIR}"
 
+# Optionally install WARP Gemini self-healing watchdog companion
+WATCHDOG_PATH=""
+if [[ "${INSTALL_WARP_WATCHDOG}" == "true" ]]; then
+  if [[ -f /usr/local/bin/warp-gemini-watchdog.py ]]; then
+    warn "/usr/local/bin/warp-gemini-watchdog.py already exists; preserving existing script."
+  else
+    info "Installing WARP Gemini self-healing watchdog to /usr/local/bin/warp-gemini-watchdog.py..."
+    cp "${REPO_DIR}/extras/warp-gemini-watchdog.py" /usr/local/bin/warp-gemini-watchdog.py
+    chown root:root /usr/local/bin/warp-gemini-watchdog.py
+    chmod 0755 /usr/local/bin/warp-gemini-watchdog.py
+  fi
+  if [[ ! -f /etc/cron.d/warp-gemini-watchdog ]]; then
+    cp "${REPO_DIR}/extras/cron-warp-gemini-watchdog" /etc/cron.d/warp-gemini-watchdog
+    chown root:root /etc/cron.d/warp-gemini-watchdog
+    chmod 0644 /etc/cron.d/warp-gemini-watchdog
+  fi
+  WATCHDOG_PATH="/usr/local/bin/warp-gemini-watchdog.py"
+elif [[ "${ENABLE_WARP}" == "true" && -f /usr/local/bin/warp-gemini-watchdog.py ]]; then
+  WATCHDOG_PATH="/usr/local/bin/warp-gemini-watchdog.py"
+fi
+
 # Generate config.json if not already present
 if [[ -f "${CONF_DIR}/config.json" ]]; then
   warn "${CONF_DIR}/config.json already exists; preserving existing configuration."
 else
   info "Generating ${CONF_DIR}/config.json with scrypt password hash..."
   PWD_HASH="$(LITEOPS_RAW_PASS="${ADMIN_PASS}" PYTHONPATH="${INSTALL_DIR}" python3 -c 'import os; from liteops.auth import hash_password; print(hash_password(os.environ["LITEOPS_RAW_PASS"]))')"
-  python3 - "${CONF_DIR}/config.json" "${BASE_PATH}" "${LISTEN_PORT}" "${PWD_HASH}" "${ENABLE_XUI}" "${ENABLE_WARP}" <<'PY'
+  python3 - "${CONF_DIR}/config.json" "${BASE_PATH}" "${LISTEN_PORT}" "${PWD_HASH}" "${ENABLE_XUI}" "${ENABLE_WARP}" "${WATCHDOG_PATH}" <<'PY'
 import json, sys
-out_path, base_path, port, pwd_hash, en_xui, en_warp = sys.argv[1:]
+out_path, base_path, port, pwd_hash, en_xui, en_warp, watchdog_path = sys.argv[1:]
 cfg = {
     "site_title": "LiteOps",
     "listen_host": "127.0.0.1",
@@ -131,6 +159,20 @@ cfg = {
         "allow_web_ssh": True,
     },
 }
+if watchdog_path:
+    cfg["warp"] = {
+        "watchdog_script": watchdog_path,
+        "watchdog_log": "/var/log/warp-gemini-watchdog.log",
+    }
+    cfg["security"] = {
+        "cron_files": [
+            {
+                "name": "warp-gemini-watchdog",
+                "path": "/etc/cron.d/warp-gemini-watchdog",
+                "desc": "WARP Gemini region self-healing watchdog (every 5 min)",
+            }
+        ]
+    }
 with open(out_path, "w", encoding="utf-8") as f:
     json.dump(cfg, f, indent=2, ensure_ascii=False)
     f.write("\n")

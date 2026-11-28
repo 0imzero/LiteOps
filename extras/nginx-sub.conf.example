@@ -1,0 +1,30 @@
+# Example Nginx HTTPS server block hosting custom Clash YAML subscriptions
+# alongside LiteOps on a non-443 port (e.g. 8443, leaving 443 free for Reality).
+#
+# Pair with `extras/sync-sub-info.sh` to keep `Subscription-Userinfo` headers fresh.
+
+server {
+    listen 8443 ssl;
+    server_name ops.example.com;
+
+    ssl_certificate     /etc/ssl/certs/fullchain.pem;
+    ssl_certificate_key /etc/ssl/private/privkey.pem;
+
+    # Per-user random-path Clash subscription (replace random tokens before deploying)
+    location /sub-alice-random/ {
+        alias /var/www/sub/alice/;
+        default_type text/plain;
+        add_header Content-Disposition "attachment; filename*=UTF-8''MyNode-Main" always;
+        include /etc/nginx/conf.d/sub_info_alice.inc;
+    }
+
+    location /sub-bob-random/ {
+        alias /var/www/sub/bob/;
+        default_type text/plain;
+        add_header Content-Disposition "attachment; filename*=UTF-8''MyNode-Bob" always;
+        include /etc/nginx/conf.d/sub_info_bob.inc;
+    }
+
+    # Mount LiteOps console under /admin/ on the same TLS listener
+    include /etc/nginx/snippets/liteops-location.conf;
+}

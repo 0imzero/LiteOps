@@ -245,5 +245,33 @@ class TestCookieAdaptability(unittest.TestCase):
                 httpd.server_close()
 
 
+class TestWarpWatchdogExtra(unittest.TestCase):
+    def test_replace_endpoint_preserves_ipv6(self):
+        import importlib.util
+
+        repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        script_path = os.path.join(repo_root, "extras", "warp-gemini-watchdog.py")
+        spec = importlib.util.spec_from_file_location("warp_watchdog", script_path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+
+        sample = (
+            "[Interface]\n"
+            "Address = 172.16.0.2/32\n"
+            "Address = 2606:4700:110:8a00::1/128\n"
+            "[Peer]\n"
+            "Endpoint = 162.159.192.1:2408\n"
+            "[Socks5]\n"
+            "BindAddress = 127.0.0.1:40000\n"
+        )
+        self.assertEqual(mod.get_current_endpoint(sample), "162.159.192.1:2408")
+        updated = mod.replace_endpoint(sample, "162.159.195.1:2408")
+        self.assertEqual(mod.get_current_endpoint(updated), "162.159.195.1:2408")
+        self.assertIn("2606:4700:110:8a00::1/128", updated)
+        self.assertIn("BindAddress = 127.0.0.1:40000", updated)
+        with self.assertRaises(ValueError):
+            mod.replace_endpoint("[Interface]\nAddress = 172.16.0.2/32\n", "162.159.195.1:2408")
+
+
 if __name__ == "__main__":
     unittest.main()

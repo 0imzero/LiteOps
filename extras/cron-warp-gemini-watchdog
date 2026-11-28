@@ -1,0 +1,4 @@
+# Install to /etc/cron.d/warp-gemini-watchdog (chmod 0644, owned by root:root)
+# Checks Gemini region eligibility through local Wireproxy WARP every 5 minutes
+# and rotates the Cloudflare WARP endpoint automatically if mislocated (e.g. CHN/HKG).
+*/5 * * * * root /usr/bin/python3 /usr/local/bin/warp-gemini-watchdog.py >> /var/log/warp-gemini-watchdog.log 2>&1

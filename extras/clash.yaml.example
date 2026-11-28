@@ -1,0 +1,60 @@
+# Example Clash / Mihomo profile template for LiteOps `clash_editor`
+# Keep `ipv6: false` on clients so local IPv6 never leaks around WARP AI routing.
+mixed-port: 7890
+allow-lan: false
+mode: rule
+log-level: info
+ipv6: false
+
+dns:
+  enable: true
+  ipv6: false
+  enhanced-mode: fake-ip
+  nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+  fallback:
+    - https://1.1.1.1/dns-query
+    - https://8.8.8.8/dns-query
+
+proxies:
+  - name: "Edge-Reality"
+    type: vless
+    server: ops.example.com
+    port: 443
+    uuid: 00000000-0000-0000-0000-000000000000
+    network: tcp
+    tls: true
+    udp: true
+    flow: xtls-rprx-vision
+    servername: www.microsoft.com
+    reality-opts:
+      public-key: REPLACE_WITH_REALITY_PUBLIC_KEY
+      short-id: REPLACE_WITH_SHORT_ID
+    client-fingerprint: chrome
+
+  - name: "Edge-Hy2"
+    type: hysteria2
+    server: ops.example.com
+    port: 34567
+    password: REPLACE_WITH_HY2_PASSWORD
+    sni: ops.example.com
+    skip-cert-verify: false
+
+proxy-groups:
+  - name: "Proxy"
+    type: select
+    proxies:
+      - "Edge-Reality"
+      - "Edge-Hy2"
+
+rules:
+  # Keep AI domains going through the VPS so 3X-UI routes them into Wireproxy WARP
+  - DOMAIN-SUFFIX,gemini.google.com,Proxy
+  - DOMAIN-SUFFIX,aistudio.google.com,Proxy
+  - DOMAIN-SUFFIX,generativelanguage.googleapis.com,Proxy
+  - DOMAIN-SUFFIX,openai.com,Proxy
+  - DOMAIN-SUFFIX,claude.ai,Proxy
+  - GEOSITE,cn,DIRECT
+  - GEOIP,CN,DIRECT,no-resolve
+  - MATCH,Proxy
